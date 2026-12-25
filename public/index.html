@@ -110,6 +110,93 @@ renderer.domElement.addEventListener('pointerup',()=>drag=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.005;pitch=Math.max(-.2,Math.min(.65,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});
 document.querySelectorAll('[data-move]').forEach(b=>{let code={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD'}[b.dataset.move];b.onpointerdown=e=>{e.preventDefault();keys[code]=true};['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[code]=false))});
 const clock=new THREE.Clock();
+ // МОБИЛЬНЫЕ СТИКИ
+function createStick(side) {
+  const pad = document.createElement('div');
+  Object.assign(pad.style, {
+    position: 'fixed',
+    bottom: '35px',
+    [side]: '25px',
+    width: '125px',
+    height: '125px',
+    borderRadius: '50%',
+    background: 'rgba(120,150,180,0.22)',
+    border: '2px solid rgba(255,255,255,0.5)',
+    zIndex: '9999',
+    touchAction: 'none'
+  });
+
+  const knob = document.createElement('div');
+  Object.assign(knob.style, {
+    position: 'absolute',
+    width: '48px',
+    height: '48px',
+    left: '36px',
+    top: '36px',
+    borderRadius: '50%',
+    background: 'rgba(220,240,255,0.8)'
+  });
+
+  pad.appendChild(knob);
+  document.body.appendChild(pad);
+
+  let active = false;
+  let lastX = 0;
+
+  pad.addEventListener('pointerdown', e => {
+    active = true;
+    lastX = e.clientX;
+    pad.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  pad.addEventListener('pointermove', e => {
+    if (!active) return;
+
+    const r = pad.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2);
+    let dy = e.clientY - (r.top + r.height / 2);
+
+    const distance = Math.hypot(dx, dy);
+    if (distance > 38) {
+      dx *= 38 / distance;
+      dy *= 38 / distance;
+    }
+
+    knob.style.transform =
+      `translate(${dx}px, ${dy}px)`;
+
+    if (side === 'left') {
+      keys.KeyW = dy < -12;
+      keys.KeyS = dy > 12;
+      keys.KeyA = dx < -12;
+      keys.KeyD = dx > 12;
+    } else {
+      yaw -= (e.clientX - lastX) * 0.012;
+      lastX = e.clientX;
+    }
+
+    e.preventDefault();
+  });
+
+  function release() {
+    active = false;
+    knob.style.transform = 'translate(0,0)';
+
+    if (side === 'left') {
+      keys.KeyW = false;
+      keys.KeyS = false;
+      keys.KeyA = false;
+      keys.KeyD = false;
+    }
+  }
+
+  pad.addEventListener('pointerup', release);
+  pad.addEventListener('pointercancel', release);
+}
+
+createStick('left');
+createStick('right');
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(joined){
  let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
  let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=forward.multiplyScalar(f).add(right.multiplyScalar(r));
