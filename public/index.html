@@ -213,10 +213,12 @@ function createStick(side) {
 
   let active = false;
   let lastX = 0;
+  let lastY = 0;
 
   pad.addEventListener('pointerdown', e => {
     active = true;
     lastX = e.clientX;
+    lastY = e.clientY;
     pad.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
@@ -242,10 +244,18 @@ function createStick(side) {
       keys.KeyS = dy > 12;
       keys.KeyA = dx < -12;
       keys.KeyD = dx > 12;
-    } else {
-      yaw -= (e.clientX - lastX) * 0.012;
-      lastX = e.clientX;
-    }
+   } else {
+    yaw -= (e.clientX - lastX) * 0.012;
+
+    pitch = THREE.MathUtils.clamp(
+        pitch + (e.clientY - lastY) * 0.008,
+        -0.35,
+        0.75
+    );
+
+    lastX = e.clientX;
+    lastY = e.clientY;
+}
 
     e.preventDefault();
   });
