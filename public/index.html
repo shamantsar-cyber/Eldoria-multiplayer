@@ -89,7 +89,78 @@ for(let i=0;i<85;i++){let x=(Math.random()-.5)*125,z=(Math.random()-.5)*125;if(M
 for(let i=0;i<5;i++){let x=-17+i*8,z=-17-(i%2)*7;box(x,2,z,5,4,5,0xb98a56);let roof=new THREE.Mesh(new THREE.ConeGeometry(4,2.5,4),material(0x713c32));roof.position.set(x,5.1,z);roof.rotation.y=Math.PI/4;scene.add(roof)}
 box(25,8,-78,16,16,13,0x7b8493);box(25,18,-78,4,5,4,0x555f76);
 const players=new Map();
-function makeAvatar(name,hue){let g=new THREE.Group();let color=new THREE.Color().setHSL((hue||180)/360,.55,.48);let body=new THREE.Mesh(new THREE.CapsuleGeometry(.45,.9,5,8),new THREE.MeshStandardMaterial({color}));body.position.y=1.1;body.castShadow=true;g.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),material(0xe5b995));head.position.y=2;g.add(head);let label=document.createElement('canvas');label.width=256;label.height=64;let cx=label.getContext('2d');cx.fillStyle='rgba(12,20,35,.8)';cx.roundRect(2,2,252,60,12);cx.fill();cx.fillStyle='white';cx.font='bold 27px sans-serif';cx.textAlign='center';cx.fillText(name.slice(0,16),128,41);let tex=new THREE.CanvasTexture(label);let sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));sprite.scale.set(3,0.75,1);sprite.position.y=2.9;g.add(sprite);scene.add(g);return g}
+function makeAvatar(name,hue){
+  const g = new THREE.Group();
+
+  const clothes = new THREE.MeshStandardMaterial({
+    color: new THREE.Color().setHSL((hue || 180)/360,.55,.42)
+  });
+  const skin = new THREE.MeshStandardMaterial({color:0xe8b58e});
+  const hair = new THREE.MeshStandardMaterial({color:0x38251c});
+  const boots = new THREE.MeshStandardMaterial({color:0x29252a});
+  const dark = new THREE.MeshStandardMaterial({color:0x202027});
+
+  function part(geo,mat,x,y,z,sx=1,sy=1,sz=1){
+    const m = new THREE.Mesh(geo,mat);
+    m.position.set(x,y,z);
+    m.scale.set(sx,sy,sz);
+    m.castShadow = true;
+    g.add(m);
+    return m;
+  }
+
+  // Туловище и пояс
+  part(new THREE.CapsuleGeometry(.38,.72,5,8),clothes,0,1.25,0);
+  part(new THREE.BoxGeometry(.52,.22,.34),boots,0,.78,0);
+
+  // Голова, волосы и лицо
+  part(new THREE.SphereGeometry(.29,16,12),skin,0,2.02,0);
+  part(new THREE.SphereGeometry(.30,16,10),hair,0,2.22,-.035,.95,.48,.95);
+
+  // Глаза и нос
+  part(new THREE.SphereGeometry(.035,8,8),dark,-.105,2.04,.265);
+  part(new THREE.SphereGeometry(.035,8,8),dark,.105,2.04,.265);
+  part(new THREE.SphereGeometry(.045,8,8),skin,0,1.98,.29);
+
+  // Руки и кисти
+  part(new THREE.CapsuleGeometry(.13,.55,4,8),clothes,-.51,1.25,0);
+  part(new THREE.CapsuleGeometry(.13,.55,4,8),clothes,.51,1.25,0);
+  part(new THREE.SphereGeometry(.13,10,8),skin,-.51,.88,0);
+  part(new THREE.SphereGeometry(.13,10,8),skin,.51,.88,0);
+
+  // Ноги
+  part(new THREE.CapsuleGeometry(.15,.62,4,8),clothes,-.20,.43,0);
+  part(new THREE.CapsuleGeometry(.15,.62,4,8),clothes,.20,.43,0);
+
+  // Ботинки
+  part(new THREE.BoxGeometry(.28,.16,.42),boots,-.20,.12,.07);
+  part(new THREE.BoxGeometry(.28,.16,.42),boots,.20,.12,.07);
+
+  // Имя над персонажем
+  const label = document.createElement('canvas');
+  label.width = 256;
+  label.height = 64;
+  const cx = label.getContext('2d');
+  cx.fillStyle = 'rgba(12,20,35,.70)';
+  cx.roundRect(2,2,252,60,12);
+  cx.fill();
+  cx.fillStyle = 'white';
+  cx.font = 'bold 27px sans-serif';
+  cx.textAlign = 'center';
+  cx.fillText(String(name).slice(0,16),128,41);
+
+  const tex = new THREE.CanvasTexture(label);
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({map:tex,transparent:true})
+  );
+  sprite.scale.set(3,.75,1);
+  sprite.position.y = 2.9;
+  g.add(sprite);
+
+  scene.add(g);
+  return g;
+}
+
 const me={x:0,z:8,rot:0};let myId=null,joined=false,wantsJoin=false,playerName='Путник',yaw=0,pitch=.18,keys={},lastSend=0,drag=false,lastX=0,lastY=0;
 function addPlayer(p){if(p.id===myId)return;let old=players.get(p.id);if(old){old.target.set(p.x,0,p.z);old.rot=p.rot;return}let mesh=makeAvatar(p.name,p.hue);mesh.position.set(p.x,0,p.z);players.set(p.id,{mesh,target:new THREE.Vector3(p.x,0,p.z),rot:p.rot||0})}
 socket.on('welcome',data=>{myId=data.id;data.players.forEach(addPlayer);updateCount()});
