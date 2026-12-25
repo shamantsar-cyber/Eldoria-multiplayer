@@ -90,7 +90,7 @@ for(let i=0;i<5;i++){let x=-17+i*8,z=-17-(i%2)*7;box(x,2,z,5,4,5,0xb98a56);let r
 box(25,8,-78,16,16,13,0x7b8493);box(25,18,-78,4,5,4,0x555f76);
 const players=new Map();
 function makeAvatar(name,hue){let g=new THREE.Group();let color=new THREE.Color().setHSL((hue||180)/360,.55,.48);let body=new THREE.Mesh(new THREE.CapsuleGeometry(.45,.9,5,8),new THREE.MeshStandardMaterial({color}));body.position.y=1.1;body.castShadow=true;g.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),material(0xe5b995));head.position.y=2;g.add(head);let label=document.createElement('canvas');label.width=256;label.height=64;let cx=label.getContext('2d');cx.fillStyle='rgba(12,20,35,.8)';cx.roundRect(2,2,252,60,12);cx.fill();cx.fillStyle='white';cx.font='bold 27px sans-serif';cx.textAlign='center';cx.fillText(name.slice(0,16),128,41);let tex=new THREE.CanvasTexture(label);let sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));sprite.scale.set(3,0.75,1);sprite.position.y=2.9;g.add(sprite);scene.add(g);return g}
-const me={x:0,z:8,rot:0};let myId=null,joined=false,yaw=0,pitch=.18,keys={},lastSend=0,drag=false,lastX=0,lastY=0;
+const me={x:0,z:8,rot:0};let myId=null,joined=false,wantsJoin=false,playerName='Путник',yaw=0,pitch=.18,keys={},lastSend=0,drag=false,lastX=0,lastY=0;
 function addPlayer(p){if(p.id===myId)return;let old=players.get(p.id);if(old){old.target.set(p.x,0,p.z);old.rot=p.rot;return}let mesh=makeAvatar(p.name,p.hue);mesh.position.set(p.x,0,p.z);players.set(p.id,{mesh,target:new THREE.Vector3(p.x,0,p.z),rot:p.rot||0})}
 socket.on('welcome',data=>{myId=data.id;data.players.forEach(addPlayer);updateCount()});
 socket.on('player-joined',p=>{addPlayer(p);system(p.name+' вошёл в Элдорию.')});
