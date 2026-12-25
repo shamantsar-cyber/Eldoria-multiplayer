@@ -46,10 +46,36 @@ input{background:#0d1728;color:white;border:1px solid #71819a;border-radius:9px;
 <script src="/socket.io/socket.io.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const socket=io();
+const socket=io({
+  reconnection:true,
+  reconnectionAttempts:Infinity,
+  reconnectionDelay:1000,
+  reconnectionDelayMax:5000
+});
 const status=document.querySelector('#status');
-socket.on('connect',()=>status.textContent='Сервер доступен. Можно входить.');
-socket.on('connect_error',()=>status.textContent='Не удалось подключиться к серверу. Попробуй обновить страницу.');
+
+socket.on('connect',()=>{
+  status.textContent='Сервер доступен.';
+  if(wantsJoin){
+    socket.emit('join',{name:playerName,x:me.x,z:me.z});
+    joined=true;
+    document.querySelector('#intro').style.display='none';
+  }
+});
+
+socket.on('connect_error',()=>{
+  status.textContent='Нет связи. Пробуем подключиться снова…';
+});
+
+socket.on('disconnect',()=>{
+  joined=false;
+  myId=null;
+  for(const p of players.values()) scene.remove(p.mesh);
+  players.clear();
+  updateCount();
+  document.querySelector('#intro').style.display='grid';
+  status.textContent='Связь потеряна. Переподключаемся…';
+});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc6dc);scene.fog=new THREE.Fog(0x9bc6dc,35,105);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,180);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.querySelector('#game').appendChild(renderer.domElement);
