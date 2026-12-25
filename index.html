@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Legends of Eldoria — Online RPG</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f5f0df;font-family:system-ui;overflow:hidden}
+#game{position:fixed;inset:0}canvas{display:block}
+.panel{background:#101827dc;border:1px solid #71819a88;border-radius:12px;padding:9px 12px;backdrop-filter:blur(5px)}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+#players{margin-left:auto}
+button{background:#875b2d;color:#fff4db;border:1px solid #d2a45f;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+#chat{position:fixed;right:12px;bottom:12px;width:min(310px,45vw);height:205px;display:flex;flex-direction:column}
+#messages{overflow:auto;flex:1;font-size:12px;line-height:1.4;min-height:0}
+#chatform{display:flex;gap:5px;margin-top:6px}#chatinput{min-width:0;flex:1;background:#0d1728;color:white;border:1px solid #71819a;border-radius:8px;padding:8px}
+#intro{position:fixed;inset:0;background:#0b1423eF;display:grid;place-items:center;padding:20px;text-align:center}
+.card{max-width:480px;background:#17243a;border:1px solid #62738e;border-radius:18px;padding:25px}
+h1{color:#f4d18b;letter-spacing:2px;font-size:clamp(25px,6vw,40px);margin:0 0 8px}
+input{background:#0d1728;color:white;border:1px solid #71819a;border-radius:9px;padding:11px;width:100%;margin:10px 0}
+#mobile{position:fixed;left:12px;bottom:12px;display:none;gap:5px}
+#mobile button{padding:13px}
+@media(max-width:700px){#mobile{display:flex;flex-direction:column}#chat{bottom:12px;right:12px;width:48vw;height:180px}#players{margin-left:0}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="panel"><b>🐉 LEGENDS OF ELDORIA</b><br><small>Общий онлайн-мир</small></div>
+ <div class="panel">🧙 <b id="myname">Путник</b></div>
+ <div class="panel" id="players">🌐 Игроков онлайн: <b id="count">0</b></div>
+</div>
+<div id="chat" class="panel">
+ <b>💬 Чат Элдории</b><div id="messages"></div>
+ <form id="chatform"><input id="chatinput" maxlength="180" placeholder="Написать сообщение…" autocomplete="off"><button>➤</button></form>
+</div>
+<div id="mobile">
+ <button data-move="forward">▲</button><div style="display:flex;gap:5px"><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div>
+</div>
+<div id="intro"><div class="card">
+ <h1>LEGENDS OF ELDORIA</h1><b>Многопользовательская 3D RPG</b>
+ <p>Войди в общий мир, встречай других игроков и общайся в чате.<br><br>Управление: WASD — движение, мышь — обзор.</p>
+ <input id="nickname" maxlength="16" placeholder="Имя персонажа" value="Путник">
+ <button id="join">ВОЙТИ В МИР</button>
+ <p id="status" style="font-size:12px;color:#aabbd3">Подключение к серверу…</p>
+ </div></div>
+<script src="/socket.io/socket.io.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const socket=io();
+const status=document.querySelector('#status');
+socket.on('connect',()=>status.textContent='Сервер доступен. Можно входить.');
+socket.on('connect_error',()=>status.textContent='Не удалось подключиться к серверу. Попробуй обновить страницу.');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc6dc);scene.fog=new THREE.Fog(0x9bc6dc,35,105);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.querySelector('#game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x53613b,2));const sun=new THREE.DirectionalLight(0xffedc4,2);sun.position.set(-25,40,20);sun.castShadow=true;scene.add(sun);
+const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),material(0x477b45));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(8,115),material(0xb59a70));road.rotation.x=-Math.PI/2;road.position.set(0,.02,-28);scene.add(road);
+function box(x,y,z,sx,sy,sz,c){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material(c));m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m}
+function tree(x,z,s=1){let t=new THREE.Mesh(new THREE.CylinderGeometry(.2*s,.3*s,2*s,7),material(0x68452b));t.position.set(x,s,z);scene.add(t);let c=new THREE.Mesh(new THREE.ConeGeometry(1.25*s,3.3*s,7),material(0x245b3d));c.position.set(x,2.5*s,z);scene.add(c)}
+for(let i=0;i<85;i++){let x=(Math.random()-.5)*125,z=(Math.random()-.5)*125;if(Math.abs(x)<8&&z<15&&z>-75)continue;tree(x,z,.7+Math.random()*.7)}
+for(let i=0;i<5;i++){let x=-17+i*8,z=-17-(i%2)*7;box(x,2,z,5,4,5,0xb98a56);let roof=new THREE.Mesh(new THREE.ConeGeometry(4,2.5,4),material(0x713c32));roof.position.set(x,5.1,z);roof.rotation.y=Math.PI/4;scene.add(roof)}
+box(25,8,-78,16,16,13,0x7b8493);box(25,18,-78,4,5,4,0x555f76);
+const players=new Map();
+function makeAvatar(name,hue){let g=new THREE.Group();let color=new THREE.Color().setHSL((hue||180)/360,.55,.48);let body=new THREE.Mesh(new THREE.CapsuleGeometry(.45,.9,5,8),new THREE.MeshStandardMaterial({color}));body.position.y=1.1;body.castShadow=true;g.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),material(0xe5b995));head.position.y=2;g.add(head);let label=document.createElement('canvas');label.width=256;label.height=64;let cx=label.getContext('2d');cx.fillStyle='rgba(12,20,35,.8)';cx.roundRect(2,2,252,60,12);cx.fill();cx.fillStyle='white';cx.font='bold 27px sans-serif';cx.textAlign='center';cx.fillText(name.slice(0,16),128,41);let tex=new THREE.CanvasTexture(label);let sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));sprite.scale.set(3,0.75,1);sprite.position.y=2.9;g.add(sprite);scene.add(g);return g}
+const me={x:0,z:8,rot:0};let myId=null,joined=false,yaw=0,pitch=.18,keys={},lastSend=0,drag=false,lastX=0,lastY=0;
+function addPlayer(p){if(p.id===myId)return;let old=players.get(p.id);if(old){old.target.set(p.x,0,p.z);old.rot=p.rot;return}let mesh=makeAvatar(p.name,p.hue);mesh.position.set(p.x,0,p.z);players.set(p.id,{mesh,target:new THREE.Vector3(p.x,0,p.z),rot:p.rot||0})}
+socket.on('welcome',data=>{myId=data.id;data.players.forEach(addPlayer);updateCount()});
+socket.on('player-joined',p=>{addPlayer(p);system(p.name+' вошёл в Элдорию.')});
+socket.on('player-moved',p=>addPlayer(p));
+socket.on('player-left',id=>{let p=players.get(id);if(p){scene.remove(p.mesh);players.delete(id);updateCount()}});
+socket.on('system-message',system);
+socket.on('chat-message',m=>message(m.name,m.text,m.hue));
+function updateCount(){document.querySelector('#count').textContent=players.size+1}
+function system(t){let d=document.createElement('div');d.style.color='#b8c9df';d.textContent='• '+t;document.querySelector('#messages').append(d);trim()}
+function message(n,t,h){let d=document.createElement('div');d.innerHTML='';let b=document.createElement('b');b.textContent=n+': ';b.style.color=`hsl(${h},70%,75%)`;d.append(b,document.createTextNode(t));document.querySelector('#messages').append(d);trim()}
+function trim(){let m=document.querySelector('#messages');while(m.children.length>35)m.firstChild.remove();m.scrollTop=m.scrollHeight}
+document.querySelector('#chatform').onsubmit=e=>{e.preventDefault();let input=document.querySelector('#chatinput');if(input.value.trim())socket.emit('chat',input.value);input.value=''};
+document.querySelector('#join').onclick=()=>{if(!socket.connected){status.textContent='Нет соединения с сервером.';return}let name=document.querySelector('#nickname').value.trim()||'Путник';document.querySelector('#myname').textContent=name;socket.emit('join',{name,x:me.x,z:me.z});joined=true;document.querySelector('#intro').style.display='none';updateCount();system('Ты вошёл в мир. Добро пожаловать!')};
+addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointerup',()=>drag=false);
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.005;pitch=Math.max(-.2,Math.min(.65,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});
+document.querySelectorAll('[data-move]').forEach(b=>{let code={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD'}[b.dataset.move];b.onpointerdown=e=>{e.preventDefault();keys[code]=true};['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[code]=false))});
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(joined){
+ let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+ let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=forward.multiplyScalar(f).add(right.multiplyScalar(r));
+ if(move.lengthSq()){move.normalize().multiplyScalar(9*dt);me.x=THREE.MathUtils.clamp(me.x+move.x,-70,70);me.z=THREE.MathUtils.clamp(me.z+move.z,-85,35);me.rot=Math.atan2(-move.x,-move.z)}
+ if(performance.now()-lastSend>65){socket.emit('move',{x:me.x,z:me.z,rot:me.rot});lastSend=performance.now()}
+}
+ for(let p of players.values()){p.mesh.position.lerp(p.target,Math.min(1,dt*12));p.mesh.rotation.y=p.rot}
+ let offset=new THREE.Vector3(Math.sin(yaw)*10,6+pitch*8,Math.cos(yaw)*10);camera.position.set(me.x,0,me.z).add(offset);camera.lookAt(me.x,1.2,me.z);renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
