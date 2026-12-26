@@ -40,14 +40,14 @@ const ITEM_META = {
   copper: { label: "Медь", icon: "🟠", kind: "material" },
   iron: { label: "Железо", icon: "⚙️", kind: "material" },
   gold: { label: "Золото", icon: "🟡", kind: "material" },
-  crystal: { label: "Кристалл", icon: "💎", kind: "material" }
+  crystal: { label: "Кристалл", icon: "💎", kind: "material" }, gel: { label: "Слизь", icon: "🟢", kind: "material" }, bone: { label: "Кость", icon: "🦴", kind: "material" }, wing: { label: "Крыло", icon: "🪽", kind: "material" }, coin: { label: "Монета", icon: "🪙", kind: "material" }
 };
 const DEFAULT_INVENTORY = {
   pickaxe: 1, axe: 1, sword: 1, wooden_pickaxe: 0, copper_pickaxe: 0, iron_pickaxe: 0,
   wooden_axe: 0, copper_axe: 0, iron_axe: 0, wooden_sword: 0, copper_sword: 0, iron_sword: 0,
   dirt: 24, grass: 0, stone: 12, sand: 0, wood: 12, leaves: 0, torch: 0,
   workbench: 0, chest: 0, wooden_armor: 0, copper_armor: 0, iron_armor: 0, potion: 0,
-  copper: 0, iron: 0, gold: 0, crystal: 0
+  copper: 0, iron: 0, gold: 0, crystal: 0, gel: 0, bone: 0, wing: 0, coin: 0
 };
 const RECIPES = [
   { id: "torch", output: "torch", amount: 4, name: "Факелы ×4", icon: "🔥", cost: { wood: 2 } },
@@ -169,6 +169,7 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.mineClock = 0;
     this.saveClock = 0;
     this.touch = { x: 0, jump: false, up: false };
+    this.health = 100; this.maxHealth = 100; this.attackClock = 0; this.hurtClock = 0; this.facing = 1; this.enemies = null; this.enemyEffects = null;
   }
 
   create() {
@@ -181,6 +182,8 @@ class EldoriaWorld extends PhaserRef.Scene {
       this.equipped = saved.equipped || this.equipped;
       this.equippedWeapon = saved.equippedWeapon || this.equippedWeapon;
       this.equippedArmor = saved.equippedArmor || null;
+      this.experience = Number(saved.experience) || 0; this.experienceNext = Number(saved.experienceNext) || 60;
+      this.maxHealth = Math.max(100, Number(saved.maxHealth) || 100); this.health = Math.max(1, Math.min(this.maxHealth, Number(saved.health) || this.maxHealth));
       this.hotbar = Array.isArray(saved.hotbar) ? saved.hotbar.slice(0, 8).map(key => ITEM_META[key] ? key : null) : HOTBAR.slice();
       while (this.hotbar.length < 8) this.hotbar.push(null);
       if (!ITEM_META[this.equipped]) this.equipped = "pickaxe";
@@ -202,10 +205,13 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.targetMarker = this.add.graphics().setDepth(20);
     this.helpLayer = this.add.graphics().setScrollFactor(0).setDepth(30);
     this.createAnimations();
+    this.createCombatTextures();
+    this.createEnemies();
     this.createControls();
     this.createPointerControls();
     this.refreshChunks(true);
     this.player.play("hero-idle");
+    this.renderHealthHud();
     this.renderHotbar();
     this.renderInventory();
     this.updateHud();
@@ -317,7 +323,128 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.drawHeroTexture(g, "hero-walk-0", 2);
     this.drawHeroTexture(g, "hero-walk-1", 3);
     this.drawHeroTexture(g, "hero-jump", 4);
+    g.clear();
+    g.fillStyle(0x73bd78,1); g.fillEllipse(16,17,29,23); g.fillStyle(0x20352f,1); g.fillCircle(10,14,3); g.fillCircle(21,14,3); g.fillStyle(0xffffff,1); g.fillCircle(11,13,1); g.fillCircle(22,13,1); g.generateTexture("mob-slime",32,26);
+    g.clear();
+    g.fillStyle(0x59657d,1); g.fillEllipse(16,14,22,17); g.fillStyle(0x30394d,1); g.fillTriangle(4,14,0,2,12,10); g.fillTriangle(28,14,32,2,20,10); g.fillStyle(0xf0d98b,1); g.fillCircle(12,13,2); g.fillCircle(20,13,2); g.generateTexture("mob-bat",32,24);
+    g.clear();
+    g.fillStyle(0x6f7c78,1); g.fillRect(8,7,16,17); g.fillStyle(0xc8c4a7,1); g.fillRect(9,0,14,11); g.fillStyle(0x29302f,1); g.fillCircle(13,5,2); g.fillCircle(19,5,2); g.fillStyle(0x9b8b72,1); g.fillRect(5,23,8,5); g.fillRect(19,23,8,5); g.generateTexture("mob-skeleton",32,30);
     g.destroy();
+  }
+
+  createCombatTextures() {
+    this.time.addEvent({delay:8500,loop:true,callback:()=>this.spawnEnemy()});
+  }
+
+  createEnemies() {
+    this.enemies=this.physics.add.group({allowGravity:true});
+    this.enemyEffects=this.add.graphics().setDepth(18);
+    this.physics.add.collider(this.enemies,this.ground);
+    this.physics.add.overlap(this.player,this.enemies,(_,enemy)=>this.enemyContact(enemy));
+    for(let i=0;i<3;i++) this.spawnEnemy(true);
+  }
+
+  spawnEnemy(initial) {
+    if(!this.enemies||this.enemies.countActive(true)>=10) return;
+    const direction=Math.random()<.5?-1:1;
+    const x=this.player.x+direction*PhaserRef.Math.Between(initial?180:300,initial?340:520);
+    const surface=surfaceHeight(Math.floor(x/TILE),this.seed);
+    const underground=this.player.y/TILE-surface>12;
+    const roll=Math.random();
+    const type=underground&&roll<.42?"skeleton":roll<.38?"bat":"slime";
+    const texture=type==="skeleton"?"mob-skeleton":type==="bat"?"mob-bat":"mob-slime";
+    const enemy=this.enemies.create(x,type==="bat"?this.player.y-70:(surface-1)*TILE,texture);
+    enemy.setDepth(7).setCollideWorldBounds(false).setBounce(.05);
+    enemy.body.setSize(type==="skeleton"?19:25,type==="skeleton"?26:19);
+    if(type==="bat"){enemy.body.setAllowGravity(false);enemy.setVelocityY(0);}
+    const stats=type==="skeleton"?{hp:58,damage:12,speed:62,xp:24,drop:"bone",amount:2}:type==="bat"?{hp:24,damage:7,speed:82,xp:12,drop:"wing",amount:1}:{hp:32,damage:8,speed:48,xp:14,drop:"gel",amount:2};
+    enemy.setData({...stats,type,maxHp:stats.hp,phase:Math.random()*6.28});
+  }
+
+  enemyContact(enemy) {
+    if(!enemy?.active||this.hurtClock>0)return;
+    this.hurtClock=850;
+    const defense=this.equippedArmor?(ITEM_META[this.equippedArmor]?.defense||0):0;
+    this.health=Math.max(0,this.health-Math.max(1,enemy.getData("damage")-defense));
+    this.player.setTint(0xffa0a0);
+    this.time.delayedCall(180,()=>{if(this.player?.active)this.player.clearTint();});
+    this.renderHealthHud();
+    if(this.health<=0)this.respawnPlayer();
+  }
+
+  respawnPlayer() {
+    this.health=this.maxHealth;
+    this.player.setPosition(0,(surfaceHeight(0,this.seed)-3)*TILE);
+    this.player.setVelocity(0,0); this.renderHealthHud();
+    toast("Ты вернулся к началу мира. Здоровье восстановлено.");
+  }
+
+  renderHealthHud() {
+    const fill=$("health-fill"),value=$("health-value");
+    if(fill)fill.style.width=(this.health/this.maxHealth*100)+"%";
+    if(value)value.textContent=Math.ceil(this.health)+" / "+this.maxHealth;
+  }
+
+  updateEnemies(delta) {
+    if(!this.enemies)return;
+    this.enemyEffects.clear();
+    this.enemies.getChildren().forEach(enemy=>{
+      if(!enemy.active)return;
+      const type=enemy.getData("type"),dx=this.player.x-enemy.x,dy=this.player.y-enemy.y,distance=Math.hypot(dx,dy);
+      if(type==="bat"){
+        enemy.setVelocityX(Math.abs(dx)<440?Math.sign(dx)*enemy.getData("speed"):0);
+        enemy.setVelocityY(Math.abs(dx)<440?Math.sin(this.time.now*.004+enemy.getData("phase"))*42+Math.sign(dy)*24:0);
+      }else if(distance<440){
+        enemy.setVelocityX(Math.sign(dx)*enemy.getData("speed"));
+        if(enemy.body.blocked.down&&Math.abs(dx)<105&&Math.random()<.012)enemy.setVelocityY(-300);
+      }else enemy.setVelocityX(0);
+      enemy.setFlipX(dx<0);
+      if(distance<420){
+        const ratio=Math.max(0,enemy.getData("hp")/enemy.getData("maxHp"));
+        this.enemyEffects.fillStyle(0x251f24,.8);this.enemyEffects.fillRect(enemy.x-17,enemy.y-25,34,4);
+        this.enemyEffects.fillStyle(0xd56b62,1);this.enemyEffects.fillRect(enemy.x-17,enemy.y-25,34*ratio,4);
+      }
+    });
+  }
+
+  attack() {
+    if(this.attackClock>0)return;
+    const weapon=ITEM_META[this.equippedWeapon]||ITEM_META.sword;
+    const targets=this.enemies.getChildren().filter(e=>e.active&&Math.abs(e.y-this.player.y)<76&&Math.abs(e.x-this.player.x)<92&&Math.sign(e.x-this.player.x||this.facing)===this.facing);
+    targets.sort((a,b)=>PhaserRef.Math.Distance.Between(this.player.x,this.player.y,a.x,a.y)-PhaserRef.Math.Distance.Between(this.player.x,this.player.y,b.x,b.y));
+    const enemy=targets[0];this.attackClock=360;
+    this.enemyEffects.clear();this.enemyEffects.lineStyle(4,0xffe0a0,.9);
+    this.enemyEffects.arc(this.player.x+this.facing*15,this.player.y,42,this.facing>0?-1.1:2.05,this.facing>0?1.1:4.25,false);
+    this.time.delayedCall(100,()=>this.enemyEffects?.clear());
+    if(!enemy){$("action-hint").textContent="Удар мечом · рядом нет противника";return;}
+    const hp=enemy.getData("hp")-(weapon.damage||8);enemy.setData("hp",hp);enemy.setTint(0xffd3b1);
+    this.time.delayedCall(130,()=>{if(enemy.active)enemy.clearTint();});
+    if(hp<=0)this.defeatEnemy(enemy);
+  }
+
+  defeatEnemy(enemy) {
+    if(!enemy?.active)return;
+    const x=enemy.x,y=enemy.y,drop=enemy.getData("drop"),amount=enemy.getData("amount"),xp=enemy.getData("xp");
+    enemy.destroy();this.inventory[drop]=(this.inventory[drop]||0)+amount;
+    if(Math.random()<.22)this.inventory.coin=(this.inventory.coin||0)+1;
+    this.addFloatingLoot(x,y,drop,amount);this.addExperience(xp);
+    this.renderHotbar();this.renderInventory();
+    if(!$("crafting-view").classList.contains("hidden"))this.renderCrafting();
+    this.save(false);toast("Победа! +"+xp+" опыта · "+ITEM_META[drop].label+" ×"+amount);
+  }
+
+  addFloatingLoot(x,y,item,amount) {
+    const text=this.add.text(x,y-20,(ITEM_META[item]?.icon||"✦")+" +"+amount,{fontSize:"13px",color:"#fff0b5",stroke:"#17232a",strokeThickness:3}).setOrigin(.5).setDepth(24);
+    this.tweens.add({targets:text,y:y-54,alpha:0,duration:900,onComplete:()=>text.destroy()});
+  }
+
+  addExperience(amount) {
+    this.experience=(this.experience||0)+amount;this.experienceNext=this.experienceNext||60;
+    while(this.experience>=this.experienceNext){
+      this.experience-=this.experienceNext;this.experienceNext=Math.round(this.experienceNext*1.35);
+      this.maxHealth+=8;this.health=this.maxHealth;toast("Новый уровень! Максимальное здоровье увеличено.");
+    }
+    this.renderHealthHud();
   }
 
   drawHeroTexture(g, key, pose) {
@@ -833,6 +960,8 @@ class EldoriaWorld extends PhaserRef.Scene {
     $("world-seed").textContent = "МИР " + String(this.seed).slice(0, 6);
     $("biome-label").textContent = this.biomeName(biomeAt(Math.floor(this.player.x / TILE), this.seed));
     $("tool-label").textContent = ITEM_META[this.equipped].label;
+    $("action-button").textContent=this.buildMode?"Ставить":(ITEM_META[this.selected]?.kind==="weapon"?"Атаковать":"Добывать");
+    this.renderHealthHud();
     $("equipment-label").textContent = (this.equippedWeapon && ITEM_META[this.equippedWeapon] ? ITEM_META[this.equippedWeapon].label : "Без оружия") + (this.equippedArmor ? " · " + ITEM_META[this.equippedArmor].label : "");
     $("coords-label").textContent = Math.floor(this.player.x / TILE) + " : " + Math.floor(this.player.y / TILE);
   }
@@ -846,6 +975,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       const data = {
         seed: this.seed,
         player: { x: this.player.x, y: this.player.y },
+        health:this.health,maxHealth:this.maxHealth,experience:this.experience||0,experienceNext:this.experienceNext||60,
         inventory: this.inventory,
         selected: this.selected,
         equipped: this.equipped,
@@ -880,8 +1010,8 @@ class EldoriaWorld extends PhaserRef.Scene {
       PhaserRef.Input.Keyboard.JustDown(this.keys.jump) || this.touch.jump;
     this.touch.jump = false;
     this.player.setVelocityX(left ? -190 : right ? 190 : 0);
-    if (left) this.player.setFlipX(true);
-    if (right) this.player.setFlipX(false);
+    if(left){this.player.setFlipX(true);this.facing=-1;}
+    if(right){this.player.setFlipX(false);this.facing=1;}
     if (jump && this.player.body.blocked.down) this.player.setVelocityY(-440);
     if (!this.player.body.blocked.down) {
       if (this.player.anims.currentAnim?.key !== "hero-jump") this.player.play("hero-jump", true);
@@ -891,8 +1021,12 @@ class EldoriaWorld extends PhaserRef.Scene {
       this.player.play("hero-idle", true);
     }
 
-    const mining = this.actionHeld || this.keys.action.isDown;
-    if (mining && !this.buildMode) {
+    this.attackClock=Math.max(0,this.attackClock-delta); this.hurtClock=Math.max(0,this.hurtClock-delta);
+    const mining=this.actionHeld||this.keys.action.isDown;
+    const selectedMeta=ITEM_META[this.selected];
+    if(mining&&!this.buildMode&&selectedMeta?.kind==="weapon"){
+      this.mineClock+=delta;if(this.mineClock>=360){this.mineClock=0;this.attack();}
+    }else if(mining&&!this.buildMode){
       this.mineClock += delta;
       if (this.mineClock >= 280) {
         this.mineClock = 0;
@@ -913,6 +1047,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       this.saveKeyDown = true;
     } else this.saveKeyDown = false;
 
+    this.updateEnemies(delta);
     this.refreshChunks(false);
     this.updateHud();
     this.saveClock += delta;
