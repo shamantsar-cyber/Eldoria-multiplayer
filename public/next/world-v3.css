@@ -38,3 +38,12 @@
   .recipe-card{grid-template-columns:28px 1fr auto;padding:7px;gap:6px}
   .recipe-icon{font-size:20px}
 }
+
+@media(max-width:700px){
+  .topbar{flex-wrap:wrap;align-items:center}
+  .topbar>.status{display:none}
+  .top-actions{width:100%;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .top-actions button{min-width:0;padding:6px 3px;font-size:10px;white-space:nowrap}
+  .panel{top:104px;max-height:64vh}
+  .use-target-button{top:104px}
+}
