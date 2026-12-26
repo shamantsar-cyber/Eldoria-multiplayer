@@ -1,10 +1,42 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#101a20"><title>Eldoria Next — Sandbox RPG</title><link rel="stylesheet" href="./styles.css"><script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js" defer></script><script src="./game.js" defer></script></head>
-<body><main id="game-root" aria-label="Мир Eldoria Next"></main>
-<header class="hud"><div class="brand"><strong>ELDORIA <span>NEXT</span></strong><small id="biome">Равнины</small><small><span id="clock">День</span> · <span id="weather">Ясно</span></small></div><div class="status"><span>Здоровье</span><b id="health">100 / 100</b><i><em id="health-fill"></em></i></div><div class="status"><span>Уровень</span><b id="level">1 · 0 XP</b><i><em id="xp-fill"></em></i></div><div class="status compact"><span>Ресурсы</span><b id="resources">🪵 0 · 🪨 0</b></div></header>
-<nav class="toolbar" id="toolbar" aria-label="Быстрая панель"></nav><aside class="side-actions"><button id="inventory-toggle">Инвентарь</button><button id="craft-toggle">Крафт</button><button id="settings-toggle">Настройки</button><button id="build-toggle">Строить</button><button id="save-game">Сохранить</button></aside>
-<section class="touch-controls" aria-label="Сенсорное управление"><div id="joystick" class="joystick"><span id="stick-knob"></span></div><div class="mobile-actions"><button id="hold-action" class="round-control main-action">⛏</button><button id="attack-button" class="round-control">⚔</button></div></section>
-<section class="panel hidden" id="inventory-panel"><div class="panel-heading"><h2>Инвентарь и экипировка</h2><button data-close="inventory-panel">×</button></div><p>Выбери инструмент: кирка добывает руду и камень, топор рубит деревья, меч нужен для боя.</p><div id="inventory-list"></div><hr><p>Инструмент: <b id="equipped-tool">Кирка</b></p><p>Оружие: <b id="equipped-weapon">Меч</b></p><p>Броня: <b id="equipped-armor">Нет</b></p></section>
-<section class="panel hidden" id="craft-panel"><div class="panel-heading"><h2>Мастерская</h2><button data-close="craft-panel">×</button></div><p>Создавай снаряжение и полезные предметы из собранных материалов.</p><div id="recipe-list"></div></section>
-<section class="panel hidden" id="settings-panel"><div class="panel-heading"><h2>Клавиши</h2><button data-close="settings-panel">×</button></div><p>Нажми на поле и затем нужную клавишу.</p><label>Влево <input id="key-left" readonly></label><label>Вправо <input id="key-right" readonly></label><label>Прыжок <input id="key-jump" readonly></label><label>Действие / добыча <input id="key-interact" readonly></label><label>Инвентарь <input id="key-inventory" readonly></label><label>Строительство <input id="key-build" readonly></label></section>
-<div class="toast" id="toast" role="status"></div><script>window.addEventListener("load",()=>{if(!window.Phaser)document.getElementById("toast").textContent="Не удалось загрузить Phaser. Проверь подключение к сети."})</script></body></html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#162632">
+<title>Eldoria — новый мир</title>
+<link rel="stylesheet" href="./world-v3.css">
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js" defer></script>
+<script src="./world-engine.js" defer></script>
+</head>
+<body>
+<main id="game-root" aria-label="Игровой мир Eldoria"></main>
+<header class="topbar">
+  <div class="brand"><strong>ELDORIA <span>WORLD</span></strong><small id="world-seed">НОВЫЙ МИР</small></div>
+  <div class="status"><small>Биом</small><b id="biome-label">Лес</b></div>
+  <div class="status"><small>Инструмент</small><b id="tool-label">Кирка</b></div>
+  <div class="status coords"><small>Координаты</small><b id="coords-label">0 : 0</b></div>
+  <nav class="top-actions">
+    <button id="inventory-button" type="button">Инвентарь</button>
+    <button id="build-button" type="button">Строительство</button>
+    <button id="save-button" type="button">Сохранить</button>
+  </nav>
+</header>
+<section id="inventory-panel" class="panel hidden">
+  <div class="panel-head"><h2>Инвентарь</h2><button id="close-inventory" type="button">Закрыть</button></div>
+  <div id="inventory-list"></div>
+  <p>Инструменты выбираются на панели быстрого доступа.</p>
+  <button id="new-world-button" type="button">Создать новый мир</button>
+</section>
+<div id="action-hint">Кликни по блоку, чтобы выбрать его</div>
+<div id="toast" role="status"></div>
+<div id="mobile-controls">
+  <div class="mobile-left"><div id="joystick" aria-label="Джойстик движения"><div id="stick-knob"></div></div></div>
+  <div class="mobile-right">
+    <button id="action-button" class="touch-button primary" type="button">Добывать</button>
+    <button id="place-button" class="touch-button hidden" type="button">Поставить</button>
+  </div>
+</div>
+<div id="hotbar" aria-label="Панель быстрого доступа"></div>
+</body>
+</html>
