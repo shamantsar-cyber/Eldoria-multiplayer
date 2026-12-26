@@ -40,14 +40,14 @@ const ITEM_META = {
   copper: { label: "Медь", icon: "🟠", kind: "material" },
   iron: { label: "Железо", icon: "⚙️", kind: "material" },
   gold: { label: "Золото", icon: "🟡", kind: "material" },
-  crystal: { label: "Кристалл", icon: "💎", kind: "material" }, gel: { label: "Слизь", icon: "🟢", kind: "material" }, bone: { label: "Кость", icon: "🦴", kind: "material" }, wing: { label: "Крыло", icon: "🪽", kind: "material" }, coin: { label: "Монета", icon: "🪙", kind: "material" }
+  crystal: { label: "Кристалл", icon: "💎", kind: "material" }, gel: { label: "Слизь", icon: "🟢", kind: "material" }, bone: { label: "Кость", icon: "🦴", kind: "material" }, wing: { label: "Крыло", icon: "🪽", kind: "material" }, coin: { label: "Монета", icon: "🪙", kind: "material" }, ancient_core: { label: "Древнее ядро", icon: "🔮", kind: "material" }
 };
 const DEFAULT_INVENTORY = {
   pickaxe: 1, axe: 1, sword: 1, wooden_pickaxe: 0, copper_pickaxe: 0, iron_pickaxe: 0,
   wooden_axe: 0, copper_axe: 0, iron_axe: 0, wooden_sword: 0, copper_sword: 0, iron_sword: 0,
   dirt: 24, grass: 0, stone: 12, sand: 0, wood: 12, leaves: 0, torch: 0,
   workbench: 0, chest: 0, wooden_armor: 0, copper_armor: 0, iron_armor: 0, potion: 0,
-  copper: 0, iron: 0, gold: 0, crystal: 0, gel: 0, bone: 0, wing: 0, coin: 0
+  copper: 0, iron: 0, gold: 0, crystal: 0, gel: 0, bone: 0, wing: 0, coin: 0, ancient_core: 0
 };
 const RECIPES = [
   { id: "torch", output: "torch", amount: 4, name: "Факелы ×4", icon: "🔥", cost: { wood: 2 } },
@@ -172,6 +172,7 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.health = 100; this.maxHealth = 100; this.attackClock = 0; this.hurtClock = 0; this.potionClock = 0; this.facing = 1; this.enemies = null; this.enemyEffects = null;
     this.village = null; this.activeNPC = null;
     this.quest = { id: "slime_hunt", status: "available", progress: 0, target: 3 };
+    this.defeatedDungeons = new Set();
   }
 
   create() {
@@ -194,6 +195,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       if (this.equippedArmor && !ITEM_META[this.equippedArmor]) this.equippedArmor = null;
       this.chestContents = new Map(saved.chestContents || []);
       if (saved.quest && saved.quest.id === "slime_hunt") this.quest = Object.assign(this.quest, saved.quest);
+      this.defeatedDungeons = new Set(Array.isArray(saved.defeatedDungeons) ? saved.defeatedDungeons : []);
     }
     this.makeTextures();
     this.ground = this.physics.add.staticGroup();
@@ -266,7 +268,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       snow: [0xa9c4d0, 0xf0f6f4], wood: [0x70472b, 0xb17a43],
       leaves: [0x2d673e, 0x5e9e54], copper: [0x854f3b, 0xd58a57],
       iron: [0x667d89, 0xb0c4cb], gold: [0x9b7838, 0xf2d26c],
-      crystal: [0x386b91, 0x91d9ed], bedrock: [0x262c34, 0x515d69],
+      crystal: [0x386b91, 0x91d9ed], bedrock: [0x262c34, 0x515d69], dungeon_brick: [0x34364b, 0x77718f],
       torch: [0x77512f, 0xffcb68], workbench: [0x70472b, 0xc79556], chest: [0x784a24, 0xd7a24e]
     };
     Object.keys(palettes).forEach(name => {
@@ -336,6 +338,8 @@ class EldoriaWorld extends PhaserRef.Scene {
     g.fillStyle(0x59657d,1); g.fillEllipse(16,14,22,17); g.fillStyle(0x30394d,1); g.fillTriangle(4,14,0,2,12,10); g.fillTriangle(28,14,32,2,20,10); g.fillStyle(0xf0d98b,1); g.fillCircle(12,13,2); g.fillCircle(20,13,2); g.generateTexture("mob-bat",32,24);
     g.clear();
     g.fillStyle(0x6f7c78,1); g.fillRect(8,7,16,17); g.fillStyle(0xc8c4a7,1); g.fillRect(9,0,14,11); g.fillStyle(0x29302f,1); g.fillCircle(13,5,2); g.fillCircle(19,5,2); g.fillStyle(0x9b8b72,1); g.fillRect(5,23,8,5); g.fillRect(19,23,8,5); g.generateTexture("mob-skeleton",32,30);
+    g.clear();
+    g.fillStyle(0x39334f,1); g.fillEllipse(23,28,44,42); g.fillStyle(0x74628e,1); g.fillRect(11,8,24,34); g.fillStyle(0xb9a0d5,1); g.fillCircle(17,17,4); g.fillCircle(29,17,4); g.fillStyle(0xffd47b,1); g.fillCircle(17,17,2); g.fillCircle(29,17,2); g.fillStyle(0x272337,1); g.fillTriangle(23,0,29,11,17,11); g.generateTexture("mob-dungeon-guardian",46,48);
     g.destroy();
   }
 
@@ -439,6 +443,42 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.time.addEvent({delay:8500,loop:true,callback:()=>this.spawnEnemy()});
   }
 
+  dungeonForBand(band) {
+    const centerX = band * 700 + 350;
+    const surface = surfaceHeight(centerX, this.seed);
+    const floorY = Math.min(MAX_WORLD_Y - 8, surface + 42);
+    return { id: "dungeon-" + band, band, centerX, surface, left: centerX - 8, right: centerX + 8, top: floorY - 8, floorY };
+  }
+
+  dungeonTileAt(x, y) {
+    const band = Math.floor(x / 700);
+    const d = this.dungeonForBand(band);
+    // Narrow natural shaft leading down to the chamber.
+    if (x >= d.left - 2 && x < d.left && y > d.surface && y < d.floorY - 2) return null;
+    if (x < d.left || x > d.right || y < d.top || y > d.floorY) return undefined;
+    const doorway = x === d.left && y >= d.floorY - 3 && y < d.floorY;
+    if (doorway) return null;
+    if (x === d.left || x === d.right || y === d.top || y === d.floorY) return "dungeon_brick";
+    return null;
+  }
+
+  checkDungeonBoss() {
+    const band = Math.floor(this.player.x / 700);
+    const d = this.dungeonForBand(band);
+    if (this.defeatedDungeons.has(d.id)) return;
+    const near = PhaserRef.Math.Distance.Between(this.player.x / TILE, this.player.y / TILE, d.centerX, d.floorY - 2) < 13;
+    if (!near) return;
+    const exists = this.enemies.getChildren().some(enemy => enemy.active && enemy.getData("dungeonId") === d.id);
+    if (exists) return;
+    const boss = this.enemies.create(d.centerX * TILE, (d.floorY - 2) * TILE, "mob-dungeon-guardian");
+    boss.setDepth(9).setCollideWorldBounds(false).setBounce(0.02);
+    boss.body.setSize(36, 42).setOffset(5, 5);
+    boss.setData({ type: "dungeon_boss", dungeonId: d.id, hp: 420, maxHp: 420, damage: 18, speed: 72, xp: 160, drop: "ancient_core", amount: 1, phase: 0 });
+    const tag = this.add.text(boss.x, boss.y - 42, "ХРАНИТЕЛЬ ПОДЗЕМЕЛЬЯ", { fontSize: "10px", color: "#f0d8ff", stroke: "#211b32", strokeThickness: 3 }).setOrigin(0.5).setDepth(20);
+    boss.setData("tag", tag);
+    toast("Ты потревожил Хранителя подземелья!");
+  }
+
   createEnemies() {
     this.enemies=this.physics.add.group({allowGravity:true});
     this.enemyEffects=this.add.graphics().setDepth(18);
@@ -505,7 +545,11 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.enemies.getChildren().forEach(enemy=>{
       if(!enemy.active)return;
       const type=enemy.getData("type"),dx=this.player.x-enemy.x,dy=this.player.y-enemy.y,distance=Math.hypot(dx,dy);
-      if(type==="bat"){
+      if(type==="dungeon_boss"){
+        enemy.setVelocityX(Math.abs(dx)<520?Math.sign(dx)*enemy.getData("speed"):0);
+        if(enemy.body.blocked.down&&Math.abs(dx)<150&&Math.random()<.018) enemy.setVelocityY(-360);
+        const tag=enemy.getData("tag"); if(tag?.active) tag.setPosition(enemy.x,enemy.y-43);
+      }else if(type==="bat"){
         enemy.setVelocityX(Math.abs(dx)<440?Math.sign(dx)*enemy.getData("speed"):0);
         enemy.setVelocityY(Math.abs(dx)<440?Math.sin(this.time.now*.004+enemy.getData("phase"))*42+Math.sign(dy)*24:0);
       }else if(distance<440){
@@ -515,8 +559,9 @@ class EldoriaWorld extends PhaserRef.Scene {
       enemy.setFlipX(dx<0);
       if(distance<420){
         const ratio=Math.max(0,enemy.getData("hp")/enemy.getData("maxHp"));
-        this.enemyEffects.fillStyle(0x251f24,.8);this.enemyEffects.fillRect(enemy.x-17,enemy.y-25,34,4);
-        this.enemyEffects.fillStyle(0xd56b62,1);this.enemyEffects.fillRect(enemy.x-17,enemy.y-25,34*ratio,4);
+        const boss=type==="dungeon_boss", width=boss?78:34, top=boss?enemy.y-34:enemy.y-25;
+        this.enemyEffects.fillStyle(0x251f24,.88);this.enemyEffects.fillRect(enemy.x-width/2,top,width,boss?7:4);
+        this.enemyEffects.fillStyle(boss?0xb58ad8:0xd56b62,1);this.enemyEffects.fillRect(enemy.x-width/2,top,width*ratio,boss?7:4);
       }
     });
   }
@@ -540,7 +585,10 @@ class EldoriaWorld extends PhaserRef.Scene {
     if(!enemy?.active)return;
     const x=enemy.x,y=enemy.y,drop=enemy.getData("drop"),amount=enemy.getData("amount"),xp=enemy.getData("xp");
     const enemyType = enemy.getData("type");
+    const dungeonId=enemy.getData("dungeonId");
+    const tag=enemy.getData("tag"); if(tag?.active) tag.destroy();
     enemy.destroy();this.inventory[drop]=(this.inventory[drop]||0)+amount;
+    if(enemyType==="dungeon_boss"&&dungeonId){this.defeatedDungeons.add(dungeonId);toast("Хранитель побеждён! Древнее ядро твоё.");}
     this.recordQuestKill(enemyType);
     if(Math.random()<.22)this.inventory.coin=(this.inventory.coin||0)+1;
     this.addFloatingLoot(x,y,drop,amount);this.addExperience(xp);
@@ -604,6 +652,8 @@ class EldoriaWorld extends PhaserRef.Scene {
   }
 
   getBaseTile(x, y) {
+    const dungeonTile = this.dungeonTileAt(x, y);
+    if (dungeonTile !== undefined) return dungeonTile;
     return generatedTile(x, y, this.seed);
   }
 
@@ -1101,6 +1151,7 @@ class EldoriaWorld extends PhaserRef.Scene {
         hotbar: this.hotbar,
         chestContents: Array.from(this.chestContents.entries()),
         quest: this.quest,
+        defeatedDungeons: Array.from(this.defeatedDungeons),
         overrides: Array.from(this.overrides.entries())
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -1167,6 +1218,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       this.saveKeyDown = true;
     } else this.saveKeyDown = false;
 
+    this.checkDungeonBoss();
     this.updateEnemies(delta);
     this.refreshChunks(false);
     this.refreshVillage(false);
