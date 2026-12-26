@@ -78,7 +78,7 @@ socket.on('disconnect',()=>{
 });
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc6dc);scene.fog=new THREE.Fog(0x9bc6dc,35,105);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.querySelector('#game').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.querySelector('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdceeff,0x53613b,2));const sun=new THREE.DirectionalLight(0xffedc4,2);sun.position.set(-25,40,20);sun.castShadow=true;scene.add(sun);
 const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),material(0x477b45));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
@@ -88,6 +88,138 @@ function tree(x,z,s=1){let t=new THREE.Mesh(new THREE.CylinderGeometry(.2*s,.3*s
 for(let i=0;i<85;i++){let x=(Math.random()-.5)*125,z=(Math.random()-.5)*125;if(Math.abs(x)<8&&z<15&&z>-75)continue;tree(x,z,.7+Math.random()*.7)}
 for(let i=0;i<5;i++){let x=-17+i*8,z=-17-(i%2)*7;box(x,2,z,5,4,5,0xb98a56);let roof=new THREE.Mesh(new THREE.ConeGeometry(4,2.5,4),material(0x713c32));roof.position.set(x,5.1,z);roof.rotation.y=Math.PI/4;scene.add(roof)}
 box(25,8,-78,16,16,13,0x7b8493);box(25,18,-78,4,5,4,0x555f76);
+
+// ELDORIA WORLD EXPANSION — decorative environment, built from lightweight Three.js meshes.
+const clouds=[];
+const cloudMat= new THREE.MeshStandardMaterial({color:0xf4f6f2,roughness:1});
+for(let i=0;i<5;i++){
+  const cloud=new THREE.Group();
+  const cx=-55+i*27, cy=25+(i%2)*5, cz=-72-(i%3)*12;
+  for(const [ox,oy,oz,s] of [[0,0,0,1.0],[2.4,.25,0,.78],[-2,.1,.25,.72],[.6,.8,-.2,.66]]){
+    const puff=new THREE.Mesh(new THREE.SphereGeometry(2.4*s,8,6),cloudMat);
+    puff.position.set(ox,oy,oz); cloud.add(puff);
+  }
+  cloud.position.set(cx,cy,cz); scene.add(cloud); clouds.push(cloud);
+}
+
+// Distant low-poly mountain range gives the horizon depth without heavy assets.
+const mountainMat=material(0x718b91), snowMat=material(0xdce4df);
+for(let i=0;i<9;i++){
+  const x=-88+i*22, h=18+(i%4)*5, radius=13+(i%3)*3;
+  const mountain=new THREE.Mesh(new THREE.ConeGeometry(radius,h,7),mountainMat);
+  mountain.position.set(x,h/2-1,-112-(i%2)*8); mountain.castShadow=true; scene.add(mountain);
+  if(i%2===0){
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(radius*.30,h*.27,7),snowMat);
+    cap.position.set(x,h*.83,-112-(i%2)*8); scene.add(cap);
+  }
+}
+
+// A shallow river crosses the old road; a wooden bridge keeps the route walkable.
+const water=new THREE.Mesh(
+  new THREE.PlaneGeometry(150,7),
+  new THREE.MeshStandardMaterial({color:0x4b9db1,roughness:.22,metalness:.12,transparent:true,opacity:.88})
+);
+water.rotation.x=-Math.PI/2; water.position.set(0,.035,-47); scene.add(water);
+const bankMat=material(0x8d9b70);
+for(const side of [-1,1]){
+  const bank=new THREE.Mesh(new THREE.BoxGeometry(150,.18,1.2),bankMat);
+  bank.position.set(0,.08,-47+side*4.1); scene.add(bank);
+}
+const wood=material(0x765033), woodLight=material(0xa77a4d), stone=material(0x777b70);
+const bridge=new THREE.Mesh(new THREE.BoxGeometry(5.6,.38,11),wood);
+bridge.position.set(0,.28,-47); bridge.castShadow=true; scene.add(bridge);
+for(let i=0;i<9;i++){
+  const plank=new THREE.Mesh(new THREE.BoxGeometry(5.65,.10,1.12),woodLight);
+  plank.position.set(0,.51,-52+i*1.25); scene.add(plank);
+}
+for(const x of [-2.9,2.9]){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.18,.55,11),wood);
+  rail.position.set(x,.72,-47); scene.add(rail);
+  for(let z=-52;z<=-42;z+=2.5){
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.22,.9,.22),woodLight);
+    post.position.set(x,.83,z); scene.add(post);
+  }
+}
+
+// More character in the existing houses: doors, windows, awnings and small signs.
+const doorMat=material(0x563b2b), windowMat=new THREE.MeshStandardMaterial({color:0x9bd3df,emissive:0x284a55,roughness:.35});
+const trimMat=material(0xe2c18a);
+for(let i=0;i<5;i++){
+  const x=-17+i*8, z=-17-(i%2)*7;
+  const door=new THREE.Mesh(new THREE.BoxGeometry(.95,1.8,.10),doorMat);
+  door.position.set(x,.95,z+2.56); scene.add(door);
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),trimMat);
+  knob.position.set(x+.30,.95,z+2.64); scene.add(knob);
+  for(const side of [-1,1]){
+    const win=new THREE.Mesh(new THREE.BoxGeometry(.9,.8,.10),windowMat);
+    win.position.set(x+side*1.45,2.35,z+2.57); scene.add(win);
+    const sill=new THREE.Mesh(new THREE.BoxGeometry(1.08,.12,.2),trimMat);
+    sill.position.set(x+side*1.45,1.91,z+2.62); scene.add(sill);
+  }
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(1.15,.38,.12),woodLight);
+  sign.position.set(x,3.25,z+2.64); scene.add(sign);
+}
+
+// Warm lanterns along the main path, with a restrained number of real lights.
+const lanternMat=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0xffa83b,emissiveIntensity:1.15});
+for(let i=0;i<6;i++){
+  const x=(i%2===0?-5.8:5.8), z=-5-Math.floor(i/2)*17;
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,3.2,7),wood);
+  pole.position.set(x,1.6,z); pole.castShadow=true; scene.add(pole);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.75,.10,.10),wood);
+  arm.position.set(x+(x<0?.3:-.3),3.05,z); scene.add(arm);
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.42),lanternMat);
+  lamp.position.set(x+(x<0?.62:-.62),2.75,z); scene.add(lamp);
+  if(i<4){
+    const glow=new THREE.PointLight(0xffc36c,.55,9,2);
+    glow.position.copy(lamp.position); scene.add(glow);
+  }
+}
+
+// A small village square: stone fountain, market canopy, crates and benches.
+const fountainBase=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.7,.55,10),stone);
+fountainBase.position.set(-9,.28,-12); scene.add(fountainBase);
+const fountainBowl=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.35,.24,10),material(0x9da9a0));
+fountainBowl.position.set(-9,.68,-12); scene.add(fountainBowl);
+const fountainWater=new THREE.Mesh(new THREE.CylinderGeometry(.92,.92,.06,12),new THREE.MeshStandardMaterial({color:0x5aaec2,roughness:.2,metalness:.15}));
+fountainWater.position.set(-9,.83,-12); scene.add(fountainWater);
+const stall=new THREE.Mesh(new THREE.BoxGeometry(3.5,.18,2.5),wood);
+stall.position.set(10,1.5,-12); scene.add(stall);
+const canopy=new THREE.Mesh(new THREE.ConeGeometry(2.4,1.2,4),material(0x9b493b));
+canopy.position.set(10,2.55,-12); canopy.rotation.y=Math.PI/4; scene.add(canopy);
+for(const x of [8.6,11.4]){
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,2.4,6),wood);
+  leg.position.set(x,1.1,-12); scene.add(leg);
+}
+for(let i=0;i<3;i++){
+  const crate=new THREE.Mesh(new THREE.BoxGeometry(.65,.65,.65),woodLight);
+  crate.position.set(8.4+i*.8,.42,-9.8); scene.add(crate);
+}
+for(const x of [-13,13]){
+  const bench=new THREE.Mesh(new THREE.BoxGeometry(2.2,.18,.55),woodLight);
+  bench.position.set(x,.65,-7); scene.add(bench);
+  for(const dx of [-.8,.8]){
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(.14,.65,.14),wood);
+    leg.position.set(x+dx,.32,-7); scene.add(leg);
+  }
+}
+
+// Stone edging, flowers and grass tufts add detail while keeping the scene low-poly.
+for(let i=0;i<34;i++){
+  const side=i%2===0?-1:1, z=-2-i*2.5;
+  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.38+(i%3)*.12,0),stone);
+  rock.position.set(side*(5.4+(i%4)*.18),.22,z); rock.rotation.set(i*.3,i*.7,i*.2); scene.add(rock);
+}
+const flowerMats=[material(0xe7c56e),material(0xd78b9a),material(0xe8e5d2)];
+for(let i=0;i<42;i++){
+  const x=(Math.random()-.5)*48, z=-5-Math.random()*60;
+  if(Math.abs(x)<5.5) continue;
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.38,5),material(0x527b42));
+  stem.position.set(x,.19,z); scene.add(stem);
+  const bloom=new THREE.Mesh(new THREE.IcosahedronGeometry(.13,0),flowerMats[i%flowerMats.length]);
+  bloom.position.set(x,.43,z); scene.add(bloom);
+}
+
 const players=new Map();
 function makeAvatar(name,hue){
   const g = new THREE.Group();
@@ -278,7 +410,7 @@ function createStick(side) {
 
 createStick('left');
 createStick('right');
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(joined){
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);for(let i=0;i<clouds.length;i++){clouds[i].position.x+=dt*(.55+(i%3)*.12);if(clouds[i].position.x>92)clouds[i].position.x=-92;}if(joined){
  let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
  let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=forward.multiplyScalar(f).add(right.multiplyScalar(r));
  if(move.lengthSq()){move.normalize().multiplyScalar(9*dt);me.x=THREE.MathUtils.clamp(me.x+move.x,-70,70);me.z=THREE.MathUtils.clamp(me.z+move.z,-85,35);me.rot=Math.atan2(-move.x,-move.z)}
