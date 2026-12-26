@@ -81,7 +81,7 @@ function system(s){let d=document.createElement('div');d.textContent='• '+s;el
 function addMessage(n,s){let d=document.createElement('div');d.textContent=n+': '+s;el('messages').append(d);while(el('messages').children.length>8)el('messages').firstChild.remove()}
 function updateCount(){el('count').textContent=others.size+1}
 if(socket){socket.on('connect',()=>{el('status').textContent='Сервер доступен. Можно входить.'});socket.on('connect_error',()=>el('status').textContent='Нет связи с сервером. Пробуем снова…');socket.on('welcome',d=>{myId=d.id;(d.players||[]).forEach(p=>{if(p.id!==myId)others.set(p.id,{...p})});updateCount()});socket.on('player-joined',p=>{if(p.id!==myId)others.set(p.id,{...p});updateCount();system(p.name+' присоединился к миру')});socket.on('player-moved',p=>{if(p.id!==myId)others.set(p.id,{...p})});socket.on('player-left',id=>{others.delete(id);updateCount()});socket.on('system-message',system);socket.on('chat-message',m=>addMessage(m.name,m.text))}
-function join(){player.name=el('nickname').value.trim().slice(0,16)||'Путник';el('menu').style.display='none';joined=true;el('status').textContent='';if(socket&&socket.connected)socket.emit('join',{name:player.name,x:player.x/TILE*0.32,z:player.y/TILE*0.32});system('Добро пожаловать в Элдорию!')}
+function join(){player.name=el('nickname').value.trim().slice(0,16)||'Путник';el('menu').style.display='none';joined=true;el('status').textContent='';if(socket&&socket.connected)socket.emit('join',{name:player.name,x:(player.x/TILE-WW/2)*0.32,z:player.y/TILE*0.32});system('Добро пожаловать в Элдорию!')}
 el('join').onclick=join;
 function buildHotbar(){el('inventory').innerHTML='';hot.forEach((id,i)=>{let s=document.createElement('div');s.className='slot'+(i===selected?' active':'');s.innerHTML='<span>'+(icons[id]||'✦')+'</span><small>'+(inv[id]||0)+'</small>';s.title=(names[id]||'Инструмент');s.onclick=()=>{selected=i;buildHotbar()};el('inventory').append(s)})}
 buildHotbar();
@@ -114,11 +114,11 @@ function render(){ctx.clearRect(0,0,W,H);let sky=ctx.createLinearGradient(0,0,0,
 let camX=camera.x,camY=camera.y;ctx.fillStyle='#e9d58c';ctx.beginPath();ctx.arc(W*.82,90,30,0,Math.PI*2);ctx.fill();
 let x0=Math.max(0,Math.floor(camX/TILE)-1),x1=Math.min(WW,Math.ceil((camX+W)/TILE)+1),y0=Math.max(0,Math.floor(camY/TILE)-1),y1=Math.min(WH,Math.ceil((camY+H)/TILE)+1);
 for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){let id=world[y][x];if(id)drawTile(x,y,id,x*TILE-camX,y*TILE-camY)}
-for(let [id,p] of others){let ox=(p.x||0)/.32*TILE,oy=(p.z||0)/.32*TILE;drawPlayer(ox,oy,p.name||'Путник',1,'#a56cbd',false)}
+for(let [id,p] of others){let ox=((p.x||0)/.32+WW/2)*TILE,oy=(p.z||0)/.32*TILE;drawPlayer(ox,oy,p.name||'Путник',1,'#a56cbd',false)}
 drawPlayer(player.x,player.y,player.name,player.face,'#427ac2',true);
 if(joined){let p=screenTile();if(inReach(p.x,p.y)){ctx.strokeStyle='#fff4a6';ctx.lineWidth=2;ctx.strokeRect(p.x*TILE-camera.x+1,p.y*TILE-camera.y+1,TILE-2,TILE-2)}}
 }
-let last=performance.now();function loop(now){let dt=Math.min(.035,(now-last)/1000);last=now;if(joined){movePlayer(dt);camera.x=Math.max(0,Math.min(WW*TILE-W,player.x+player.w/2-W/2));camera.y=Math.max(0,Math.min(WH*TILE-H,player.y+player.h/2-H*.52));if(keys.mine&&now-lastMine>180){mine();lastMine=now}if(keys.place){place();keys.place=false}if(socket&&socket.connected&&now-lastNet>120){socket.emit('move',{x:player.x/TILE*.32,z:player.y/TILE*.32,rot:player.face});lastNet=now}}render();requestAnimationFrame(loop)}
+let last=performance.now();function loop(now){let dt=Math.min(.035,(now-last)/1000);last=now;if(joined){movePlayer(dt);camera.x=Math.max(0,Math.min(WW*TILE-W,player.x+player.w/2-W/2));camera.y=Math.max(0,Math.min(WH*TILE-H,player.y+player.h/2-H*.52));if(keys.mine&&now-lastMine>180){mine();lastMine=now}if(keys.place){place();keys.place=false}if(socket&&socket.connected&&now-lastNet>120){socket.emit('move',{x:(player.x/TILE-WW/2)*.32,z:player.y/TILE*.32,rot:player.face});lastNet=now}}render();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 })();
 </script>
