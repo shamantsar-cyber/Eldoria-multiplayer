@@ -15,19 +15,34 @@
   <div class="brand"><strong>ELDORIA <span>WORLD</span></strong><small id="world-seed">НОВЫЙ МИР</small></div>
   <div class="status"><small>Биом</small><b id="biome-label">Лес</b></div>
   <div class="status"><small>Инструмент</small><b id="tool-label">Кирка</b></div>
+  <div class="status equipment-status"><small>Экипировка</small><b id="equipment-label">Меч</b></div>
   <div class="status coords"><small>Координаты</small><b id="coords-label">0 : 0</b></div>
   <nav class="top-actions">
     <button id="inventory-button" type="button">Инвентарь</button>
+    <button id="craft-button" type="button">Крафт</button>
     <button id="build-button" type="button">Строительство</button>
     <button id="save-button" type="button">Сохранить</button>
   </nav>
 </header>
 <section id="inventory-panel" class="panel hidden">
-  <div class="panel-head"><h2>Инвентарь</h2><button id="close-inventory" type="button">Закрыть</button></div>
-  <div id="inventory-list"></div>
-  <p>Инструменты выбираются на панели быстрого доступа.</p>
-  <button id="new-world-button" type="button">Создать новый мир</button>
+  <div class="panel-head"><h2>Снаряжение и предметы</h2><button id="close-inventory" type="button">Закрыть</button></div>
+  <div class="panel-tabs"><button id="inventory-tab" class="active" type="button">Инвентарь</button><button id="crafting-tab" type="button">Рецепты и крафт</button></div>
+  <div id="inventory-view">
+    <p class="panel-note">Нажми на инструмент, оружие или броню, чтобы экипировать. Перетащи предмет на панель быстрого доступа.</p>
+    <div id="inventory-list" class="inventory-grid"></div>
+    <button id="new-world-button" type="button" class="secondary-action">Создать новый мир</button>
+  </div>
+  <div id="crafting-view" class="hidden">
+    <p id="crafting-help" class="panel-note">Собирай материалы и создавай предметы.</p>
+    <div id="crafting-list" class="recipe-list"></div>
+  </div>
 </section>
+<section id="storage-panel" class="panel hidden storage-panel">
+  <div class="panel-head"><h2>Сундук</h2><button id="close-storage" type="button">Закрыть</button></div>
+  <p class="panel-note">Стрелка вправо — положить один предмет. Влево — забрать.</p>
+  <div id="storage-list"></div>
+</section>
+<button id="use-target-button" class="use-target-button hidden" type="button">Использовать</button>
 <div id="action-hint">Кликни по блоку, чтобы выбрать его</div>
 <div id="toast" role="status"></div>
 <div id="mobile-controls">
