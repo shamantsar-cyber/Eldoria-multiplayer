@@ -638,6 +638,7 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.renderChest();
     this.renderInventory();
     this.renderHotbar();
+    if (!$("crafting-view").classList.contains("hidden")) this.renderCrafting();
     this.save(false);
   }
 
@@ -728,6 +729,7 @@ class EldoriaWorld extends PhaserRef.Scene {
     if (this.inventory[drop] !== undefined) this.inventory[drop] += type === "stone" ? 1 : type === "wood" ? 2 : 1;
     this.renderHotbar();
     this.renderInventory();
+    if (!$("crafting-view").classList.contains("hidden")) this.renderCrafting();
     this.updateHud();
     $("action-hint").textContent = "Блок разрушен · добыча добавлена";
   }
@@ -772,6 +774,7 @@ class EldoriaWorld extends PhaserRef.Scene {
     }
     this.renderHotbar();
     this.renderInventory();
+    if (!$("crafting-view").classList.contains("hidden")) this.renderCrafting();
     this.updateHud();
   }
 
