@@ -120,7 +120,7 @@
         this.add.tileSprite(x*TILE+TILE/2,rockY+rockDepth/2,TILE,rockDepth,"tile-stone").setDepth(-1);
         const collider=this.ground.create(x*TILE+TILE/2,surfaceY+((WORLD_H-height)*TILE)/2,"tile-stone");
         collider.setDisplaySize(TILE,(WORLD_H-height)*TILE); collider.refreshBody(); collider.setVisible(false);
-        this.add.image(x*TILE+TILE/2,surfaceY-8,"tile-"+surfaceKind).setDisplaySize(TILE,TILE/2).setDepth(1);
+        this.add.image(x*TILE+TILE/2,surfaceY+8,"tile-"+surfaceKind).setDisplaySize(TILE,TILE/2).setDepth(1);
         if(x>5 && x<WORLD_W-5 && biome<2 && Phaser.Math.Between(0,100)<13) this.addTree(x,height);
       }
       for(let i=0;i<24;i++){
@@ -186,13 +186,16 @@
     handleWorldTap(pointer) {
       if(pointer.y<70 || pointer.y>this.scale.height-65) return;
       const world=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
-      const target=this.ground.getChildren().find(block=>block.active && Phaser.Math.Distance.Between(block.x,block.y,world.x,world.y)<TILE*.6);
-      if(target && Phaser.Math.Distance.Between(this.player.x,this.player.y,target.x,target.y)<TILE*5.5){
-        if(state.buildMode) this.placeBlockAt(target.x,target.y); else this.mineBlock(target);
+      if(state.buildMode){
+        const x=Math.round(world.x/TILE)*TILE, y=Math.round(world.y/TILE)*TILE;
+        if(Phaser.Math.Distance.Between(this.player.x,this.player.y,x,y)<TILE*5.5) this.placeBlockAt(x,y);
+        return;
       }
+      const target=this.blocks.find(block=>block.active && block.getData("resource") && Phaser.Math.Distance.Between(block.x,block.y,world.x,world.y)<TILE*.7);
+      if(target && Phaser.Math.Distance.Between(this.player.x,this.player.y,target.x,target.y)<TILE*5.5) this.mineBlock(target);
     }
     interact() {
-      const nearest=this.blocks.filter(block=>block.active && block.getData("kind")!=="ground").sort((a,b)=>Phaser.Math.Distance.Between(this.player.x,this.player.y,a.x,a.y)-Phaser.Math.Distance.Between(this.player.x,this.player.y,b.x,b.y))[0];
+      const nearest=this.blocks.filter(block=>block.active && block.getData("resource")).sort((a,b)=>Phaser.Math.Distance.Between(this.player.x,this.player.y,a.x,a.y)-Phaser.Math.Distance.Between(this.player.x,this.player.y,b.x,b.y))[0];
       if(nearest && Phaser.Math.Distance.Between(this.player.x,this.player.y,nearest.x,nearest.y)<TILE*5) this.mineBlock(nearest);
       else toast("Подойди ближе к ресурсу и нажми E.");
     }
