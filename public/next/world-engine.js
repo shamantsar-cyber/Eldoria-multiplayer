@@ -46,7 +46,7 @@ const ITEM_META = {
 const DEFAULT_INVENTORY = {
   pickaxe: 1, axe: 1, sword: 1, wooden_pickaxe: 0, copper_pickaxe: 0, iron_pickaxe: 0,
   wooden_axe: 0, copper_axe: 0, iron_axe: 0, wooden_sword: 0, copper_sword: 0, iron_sword: 0,
-  dirt: 24, grass: 0, stone: 12, sand: 0, wood: 12, leaves: 0, torch: 0,
+  dirt: 24, grass: 0, stone: 12, dungeon_brick: 0, sand: 0, wood: 12, leaves: 0, torch: 0,
   workbench: 0, chest: 0, wooden_armor: 0, copper_armor: 0, iron_armor: 0, potion: 0,
   copper: 0, iron: 0, gold: 0, crystal: 0, gel: 0, bone: 0, wing: 0, coin: 0, ancient_core: 0
 };
