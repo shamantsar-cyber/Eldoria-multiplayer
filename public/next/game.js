@@ -75,8 +75,8 @@ function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null
 $("inventory-toggle").onclick=()=>togglePanel("inventory-panel");$("settings-toggle").onclick=()=>togglePanel("settings-panel");$("build-toggle").onclick=toggleBuild;$("save-game").onclick=()=>sceneRef&&saveGame(sceneRef);
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).classList.add("hidden"));
 const keyFields={left:"key-left",right:"key-right",jump:"key-jump",interact:"key-interact",inventory:"key-inventory",build:"key-build"};
-Object.entries(keyFields).forEach(([action,id])=>{const input=$(id);input.value=state.keys[action];input.onkeydown=e=>{e.preventDefault();state.keys[action]=e.code==="Space"?"SPACE":e.key.toUpperCase();input.value=state.keys[action];sceneRef?.refreshBindings();try{localStorage.setItem("eldoria_next_keys",JSON.stringify(state.keys))}catch(_){}}});
 try{state.keys=Object.assign(state.keys,JSON.parse(localStorage.getItem("eldoria_next_keys")||"{}"))}catch(_){}
+Object.entries(keyFields).forEach(([action,id])=>{const input=$(id);input.value=state.keys[action];input.onkeydown=e=>{e.preventDefault();state.keys[action]=e.code==="Space"?"SPACE":e.key.toUpperCase();input.value=state.keys[action];sceneRef?.refreshBindings();try{localStorage.setItem("eldoria_next_keys",JSON.stringify(state.keys))}catch(_){}}});
 const config={type:Phaser.AUTO,parent:"game-root",scale:{mode:Phaser.Scale.RESIZE,autoCenter:Phaser.Scale.CENTER_BOTH,width:innerWidth,height:innerHeight},physics:{default:"arcade",arcade:{gravity:{y:1050},debug:false}},render:{antialias:true,pixelArt:false,roundPixels:true},scene:[WorldScene]};
 new Phaser.Game(config);window.addEventListener("beforeunload",()=>sceneRef&&saveGame(sceneRef));
 })();
