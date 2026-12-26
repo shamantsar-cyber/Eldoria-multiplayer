@@ -16,12 +16,15 @@ const ITEM_META = {
   wooden_pickaxe: { label: "Деревянная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 1.15 },
   copper_pickaxe: { label: "Медная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 2 },
   iron_pickaxe: { label: "Железная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 3 },
+  iron_pickaxe: { label: "Железная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 3 },
   axe: { label: "Каменный топор", icon: "🪓", kind: "tool", toolType: "axe", power: 1 },
   wooden_axe: { label: "Деревянный топор", icon: "🪓", kind: "tool", toolType: "axe", power: 1.1 },
   copper_axe: { label: "Медный топор", icon: "🪓", kind: "tool", toolType: "axe", power: 2 },
+  iron_axe: { label: "Железный топор", icon: "🪓", kind: "tool", toolType: "axe", power: 3 },
   sword: { label: "Меч", icon: "⚔️", kind: "weapon", damage: 8 },
   wooden_sword: { label: "Деревянный меч", icon: "🗡️", kind: "weapon", damage: 12 },
   copper_sword: { label: "Медный меч", icon: "⚔️", kind: "weapon", damage: 20 },
+  iron_sword: { label: "Железный меч", icon: "⚔️", kind: "weapon", damage: 32 },
   dirt: { label: "Земля", icon: "🟫", kind: "block" },
   grass: { label: "Дёрн", icon: "🌱", kind: "block" },
   stone: { label: "Камень", icon: "🪨", kind: "block" },
@@ -33,6 +36,7 @@ const ITEM_META = {
   chest: { label: "Сундук", icon: "📦", kind: "placeable" },
   wooden_armor: { label: "Деревянная броня", icon: "🛡️", kind: "armor", defense: 2 },
   copper_armor: { label: "Медная броня", icon: "🛡️", kind: "armor", defense: 5 },
+  iron_armor: { label: "Железная броня", icon: "🛡️", kind: "armor", defense: 9 },
   potion: { label: "Зелье", icon: "🧪", kind: "consumable" },
   copper: { label: "Медь", icon: "🟠", kind: "material" },
   iron: { label: "Железо", icon: "⚙️", kind: "material" },
@@ -41,9 +45,9 @@ const ITEM_META = {
 };
 const DEFAULT_INVENTORY = {
   pickaxe: 1, axe: 1, sword: 1, wooden_pickaxe: 0, copper_pickaxe: 0, iron_pickaxe: 0,
-  wooden_axe: 0, copper_axe: 0, wooden_sword: 0, copper_sword: 0,
+  wooden_axe: 0, copper_axe: 0, iron_axe: 0, wooden_sword: 0, copper_sword: 0, iron_sword: 0,
   dirt: 24, grass: 0, stone: 12, sand: 0, wood: 12, leaves: 0, torch: 0,
-  workbench: 0, chest: 0, wooden_armor: 0, copper_armor: 0, potion: 0,
+  workbench: 0, chest: 0, wooden_armor: 0, copper_armor: 0, iron_armor: 0, potion: 0,
   copper: 0, iron: 0, gold: 0, crystal: 0
 };
 const RECIPES = [
@@ -58,6 +62,10 @@ const RECIPES = [
   { id: "copper_axe", output: "copper_axe", amount: 1, name: "Медный топор", icon: "🪓", cost: { wood: 6, copper: 8 }, station: true },
   { id: "copper_sword", output: "copper_sword", amount: 1, name: "Медный меч", icon: "⚔️", cost: { wood: 4, copper: 12 }, station: true },
   { id: "copper_armor", output: "copper_armor", amount: 1, name: "Медная броня", icon: "🛡️", cost: { copper: 22, iron: 6 }, station: true },
+  { id: "iron_pickaxe", output: "iron_pickaxe", amount: 1, name: "Железная кирка", icon: "⛏️", cost: { wood: 8, iron: 14 }, station: true },
+  { id: "iron_axe", output: "iron_axe", amount: 1, name: "Железный топор", icon: "🪓", cost: { wood: 6, iron: 12 }, station: true },
+  { id: "iron_sword", output: "iron_sword", amount: 1, name: "Железный меч", icon: "⚔️", cost: { wood: 4, iron: 18 }, station: true },
+  { id: "iron_armor", output: "iron_armor", amount: 1, name: "Железная броня", icon: "🛡️", cost: { iron: 28, gold: 4 }, station: true },
   { id: "potion", output: "potion", amount: 1, name: "Зелье восстановления", icon: "🧪", cost: { crystal: 1, gold: 1 } }
 ];
 const $ = id => document.getElementById(id);
@@ -174,8 +182,11 @@ class EldoriaWorld extends PhaserRef.Scene {
       this.equipped = saved.equipped || this.equipped;
       this.equippedWeapon = saved.equippedWeapon || this.equippedWeapon;
       this.equippedArmor = saved.equippedArmor || null;
-      this.hotbar = Array.isArray(saved.hotbar) ? saved.hotbar.slice(0, 8) : HOTBAR.slice();
+      this.hotbar = Array.isArray(saved.hotbar) ? saved.hotbar.slice(0, 8).map(key => ITEM_META[key] ? key : null) : HOTBAR.slice();
       while (this.hotbar.length < 8) this.hotbar.push(null);
+      if (!ITEM_META[this.equipped]) this.equipped = "pickaxe";
+      if (!ITEM_META[this.equippedWeapon]) this.equippedWeapon = "sword";
+      if (this.equippedArmor && !ITEM_META[this.equippedArmor]) this.equippedArmor = null;
       this.chestContents = new Map(saved.chestContents || []);
     }
     this.makeTextures();
