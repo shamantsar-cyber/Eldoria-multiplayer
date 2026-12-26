@@ -19,8 +19,8 @@ io.on("connection", socket => {
     const name = cleanName(data?.name);
     const hue = Math.floor(Math.random() * 360);
     players.set(socket.id, {
-      id: socket.id, name, x: clamp(data?.x, -60, 60),
-      z: clamp(data?.z, -60, 60), rot: 0, hue
+      id: socket.id, name, x: clamp(data?.x, -550, 550),
+      z: clamp(data?.z, -550, 550), rot: 0, hue
     });
     socket.emit("welcome", { id: socket.id, players: [...players.values()] });
     socket.broadcast.emit("player-joined", players.get(socket.id));
@@ -30,8 +30,8 @@ io.on("connection", socket => {
   socket.on("move", data => {
     const p = players.get(socket.id);
     if (!p) return;
-    p.x = clamp(data?.x, -70, 70);
-    p.z = clamp(data?.z, -85, 35);
+    p.x = clamp(data?.x, -550, 550);
+    p.z = clamp(data?.z, -550, 550);
     p.rot = clamp(data?.rot, -Math.PI * 2, Math.PI * 2);
     socket.broadcast.emit("player-moved", p);
   });
