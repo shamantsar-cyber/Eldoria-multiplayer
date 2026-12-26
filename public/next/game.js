@@ -110,16 +110,17 @@
       for(let x=0;x<WORLD_W;x++){
         height += Phaser.Math.Between(-1,1); height = Phaser.Math.Clamp(height,27,39); this.heights[x]=height;
         const biome = x<58?0:x<120?1:x<180?2:3;
-        for(let y=height;y<WORLD_H;y++){
-          const top = y===height, underground = y>height+8;
-          let kind = biome===2 && top ? "sand" : top ? "grass" : underground ? "stone" : "dirt";
-          if(biome===3 && top) kind="crystal";
-          if(y===height || y%2===0){
-            const block=this.ground.create(x*TILE+TILE/2,y*TILE+TILE/2,"tile-"+kind);
-            block.refreshBody(); block.setData({tileX:x,tileY:y,kind,biome});
-            this.blocks.push(block);
-          }
-        }
+        const surfaceKind = biome===2 ? "sand" : biome===3 ? "crystal" : "grass";
+        const soilKind = biome===2 ? "sand" : "dirt";
+        const surfaceY = height*TILE;
+        const soilDepth = Math.min(8, WORLD_H-height-1)*TILE;
+        const rockY = surfaceY+soilDepth;
+        const rockDepth = Math.max(TILE,(WORLD_H-height)*TILE-soilDepth);
+        this.add.tileSprite(x*TILE+TILE/2,surfaceY+soilDepth/2,TILE,soilDepth,"tile-"+soilKind).setDepth(0);
+        this.add.tileSprite(x*TILE+TILE/2,rockY+rockDepth/2,TILE,rockDepth,"tile-stone").setDepth(-1);
+        const collider=this.ground.create(x*TILE+TILE/2,surfaceY+((WORLD_H-height)*TILE)/2,"tile-stone");
+        collider.setDisplaySize(TILE,(WORLD_H-height)*TILE); collider.refreshBody(); collider.setVisible(false);
+        this.add.image(x*TILE+TILE/2,surfaceY-8,"tile-"+surfaceKind).setDisplaySize(TILE,TILE/2).setDepth(1);
         if(x>5 && x<WORLD_W-5 && biome<2 && Phaser.Math.Between(0,100)<13) this.addTree(x,height);
       }
       for(let i=0;i<24;i++){
