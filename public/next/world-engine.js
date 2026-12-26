@@ -239,7 +239,7 @@ class EldoriaWorld extends PhaserRef.Scene {
 
   drawHeroTexture(g, key, pose) {
     g.clear();
-    const px = (x, y, w, h, color) => { g.fillStyle(color, 1); g.fillRect(x, y, w, h); };
+    const px = (x, y, w, h, color) => { g.fillStyle(parseInt(color.slice(1), 16), 1); g.fillRect(x, y, w, h); };
     const legA = pose === 2 ? -2 : pose === 3 ? 2 : 0;
     const legB = -legA;
     const arm = pose === 2 ? 2 : pose === 3 ? -2 : 0;
@@ -326,10 +326,11 @@ class EldoriaWorld extends PhaserRef.Scene {
 
   unloadChunk(key, chunk) {
     for (const block of chunk.objects) {
+      if (!block.active) continue;
       const x = block.getData("worldX");
       const y = block.getData("worldY");
       if (this.blocks.get(tileKey(x, y)) === block) this.blocks.delete(tileKey(x, y));
-      if (block.active) block.destroy();
+      block.destroy();
     }
     this.chunks.delete(key);
   }
@@ -510,6 +511,7 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.buildMode = !this.buildMode;
     document.body.classList.toggle("build-mode", this.buildMode);
     $("build-button").textContent = this.buildMode ? "Строительство: ВКЛ" : "Строительство";
+    $("action-button").textContent = this.buildMode ? "Ставить" : "Добывать";
     $("place-button").classList.toggle("hidden", !this.buildMode);
     toast(this.buildMode ? "Выбери блок и место для установки." : "Режим добычи.");
   }
