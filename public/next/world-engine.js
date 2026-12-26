@@ -170,6 +170,8 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.saveClock = 0;
     this.touch = { x: 0, jump: false, up: false };
     this.health = 100; this.maxHealth = 100; this.attackClock = 0; this.hurtClock = 0; this.potionClock = 0; this.facing = 1; this.enemies = null; this.enemyEffects = null;
+    this.village = null; this.activeNPC = null;
+    this.quest = { id: "slime_hunt", status: "available", progress: 0, target: 3 };
   }
 
   create() {
@@ -191,6 +193,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       if (!ITEM_META[this.equippedWeapon]) this.equippedWeapon = "sword";
       if (this.equippedArmor && !ITEM_META[this.equippedArmor]) this.equippedArmor = null;
       this.chestContents = new Map(saved.chestContents || []);
+      if (saved.quest && saved.quest.id === "slime_hunt") this.quest = Object.assign(this.quest, saved.quest);
     }
     this.makeTextures();
     this.ground = this.physics.add.staticGroup();
@@ -211,6 +214,7 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.createControls();
     this.createPointerControls();
     this.refreshChunks(true);
+    this.refreshVillage(true);
     this.player.play("hero-idle");
     this.renderHealthHud();
     this.renderHotbar();
@@ -236,6 +240,8 @@ class EldoriaWorld extends PhaserRef.Scene {
     $("inventory-tab").onclick = () => this.showInventoryTab("inventory");
     $("crafting-tab").onclick = () => this.showInventoryTab("crafting");
     $("close-storage").onclick = () => $("storage-panel").classList.add("hidden");
+    $("close-npc").onclick = () => $("npc-panel").classList.add("hidden");
+    $("npc-interact").onclick = () => { if (this.activeNPC) this.openNPC(this.activeNPC); };
     $("use-target-button").onclick = () => this.useTargetStructure();
     document.addEventListener("pointermove", e => this.updateItemDrag(e));
     document.addEventListener("pointerup", e => this.finishItemDrag(e));
@@ -331,6 +337,102 @@ class EldoriaWorld extends PhaserRef.Scene {
     g.clear();
     g.fillStyle(0x6f7c78,1); g.fillRect(8,7,16,17); g.fillStyle(0xc8c4a7,1); g.fillRect(9,0,14,11); g.fillStyle(0x29302f,1); g.fillCircle(13,5,2); g.fillCircle(19,5,2); g.fillStyle(0x9b8b72,1); g.fillRect(5,23,8,5); g.fillRect(19,23,8,5); g.generateTexture("mob-skeleton",32,30);
     g.destroy();
+  }
+
+  refreshVillage(force) {
+    const villageId = Math.round(this.player.x / (TILE * 480));
+    if (!force && this.village && this.village.id === villageId) return;
+    if (this.village) {
+      this.village.npcs.forEach(npc => npc.destroy());
+      this.village.graphics.destroy();
+    }
+    const centerX = villageId * 480 * TILE;
+    const groundY = surfaceHeight(villageId * 480, this.seed) * TILE;
+    const graphics = this.add.graphics().setDepth(5);
+    graphics.fillStyle(0x293642, 0.95); graphics.fillRect(centerX - 86, groundY - 142, 172, 126);
+    graphics.fillStyle(0x8a5c3c, 1); graphics.fillRect(centerX - 76, groundY - 132, 152, 112);
+    graphics.fillStyle(0x513a31, 1); graphics.fillTriangle(centerX - 96, groundY - 130, centerX, groundY - 204, centerX + 96, groundY - 130);
+    graphics.fillStyle(0xb6d6d2, 1); graphics.fillRect(centerX - 57, groundY - 111, 26, 25); graphics.fillRect(centerX + 31, groundY - 111, 26, 25);
+    graphics.lineStyle(3, 0x49352d, 1); graphics.strokeRect(centerX - 57, groundY - 111, 26, 25); graphics.strokeRect(centerX + 31, groundY - 111, 26, 25);
+    graphics.fillStyle(0x4b3025, 1); graphics.fillRect(centerX - 12, groundY - 75, 24, 59);
+    graphics.fillStyle(0xc68b43, 1); graphics.fillRect(centerX - 3, groundY - 45, 4, 4);
+    const merchant = this.physics.add.staticImage(centerX - 43, groundY - 16, "npc-merchant").setDepth(7);
+    const guide = this.physics.add.staticImage(centerX + 43, groundY - 16, "npc-guide").setDepth(7);
+    merchant.setData({ id: "merchant", name: "Торговец", role: "merchant" });
+    guide.setData({ id: "guide", name: "Проводник", role: "guide" });
+    this.village = { id: villageId, graphics, npcs: [merchant, guide] };
+    this.activeNPC = null;
+    $("npc-interact").classList.add("hidden");
+  }
+
+  findNearbyNPC() {
+    if (!this.village) return null;
+    for (const npc of this.village.npcs) {
+      if (PhaserRef.Math.Distance.Between(this.player.x, this.player.y, npc.x, npc.y) < TILE * 3.2) return npc;
+    }
+    return null;
+  }
+
+  openNPC(npc) {
+    if (!npc || !npc.active) return;
+    const content = $("npc-content");
+    $("npc-panel").classList.remove("hidden");
+    if (npc.getData("role") === "merchant") {
+      content.innerHTML = '<h3>Торговец</h3><p>Монеты: <b>' + (this.inventory.coin || 0) + '</b></p><div class="npc-actions"><button data-buy="potion" data-cost="5">Купить зелье · 5 монет</button><button data-buy="torch" data-cost="2">Купить 4 факела · 2 монеты</button><button data-sell="wood" data-count="5" data-value="2">Продать 5 древесины · +2 монеты</button><button data-sell="copper" data-count="3" data-value="3">Продать 3 меди · +3 монеты</button></div>';
+      content.querySelectorAll("[data-buy]").forEach(button => button.onclick = () => this.tradeBuy(button.dataset.buy, Number(button.dataset.cost)));
+      content.querySelectorAll("[data-sell]").forEach(button => button.onclick = () => this.tradeSell(button.dataset.sell, Number(button.dataset.count), Number(button.dataset.value)));
+    } else {
+      const q = this.quest;
+      let body = "";
+      if (q.status === "available") body = '<p>Победи трёх слизней возле поселения, и я награжу тебя.</p><button data-quest="accept">Принять задание</button>';
+      else if (q.status === "active") body = '<p>Победи слизней: <b>' + q.progress + ' / ' + q.target + '</b>.</p><div class="quest-track"><span style="width:' + Math.min(100, q.progress / q.target * 100) + '%"></span></div>';
+      else if (q.status === "complete") body = '<p>Задание выполнено! Забери награду.</p><button data-quest="claim">Получить награду</button>';
+      else body = '<p>Спасибо за помощь! Новые поручения появятся позже.</p>';
+      content.innerHTML = '<h3>Проводник</h3><p>Я слежу за безопасностью поселения.</p>' + body;
+      const action = content.querySelector("[data-quest]");
+      if (action) action.onclick = () => action.dataset.quest === "accept" ? this.acceptQuest() : this.claimQuest();
+    }
+  }
+
+  tradeBuy(item, cost) {
+    if ((this.inventory.coin || 0) < cost) { toast("Не хватает монет."); return; }
+    this.inventory.coin -= cost;
+    this.inventory[item] = (this.inventory[item] || 0) + (item === "torch" ? 4 : 1);
+    this.renderInventory(); this.renderHotbar(); this.save(false);
+    toast("Покупка совершена.");
+    const npc = this.village?.npcs.find(n => n.getData("role") === "merchant"); if (npc) this.openNPC(npc);
+  }
+
+  tradeSell(item, count, value) {
+    if ((this.inventory[item] || 0) < count) { toast("Недостаточно материала для продажи."); return; }
+    this.inventory[item] -= count; this.inventory.coin = (this.inventory.coin || 0) + value;
+    this.renderInventory(); this.renderHotbar(); this.save(false);
+    toast("Материалы проданы.");
+    const npc = this.village?.npcs.find(n => n.getData("role") === "merchant"); if (npc) this.openNPC(npc);
+  }
+
+  acceptQuest() {
+    if (this.quest.status !== "available") return;
+    this.quest.status = "active"; this.quest.progress = 0;
+    this.save(false); this.openNPC(this.village.npcs.find(n => n.getData("role") === "guide"));
+    toast("Задание принято: победи трёх слизней.");
+  }
+
+  claimQuest() {
+    if (this.quest.status !== "complete") return;
+    this.quest.status = "claimed";
+    this.inventory.coin = (this.inventory.coin || 0) + 12;
+    this.inventory.potion = (this.inventory.potion || 0) + 2;
+    this.addExperience(35); this.renderInventory(); this.renderHotbar(); this.save(false);
+    this.openNPC(this.village.npcs.find(n => n.getData("role") === "guide"));
+    toast("Награда: 12 монет и 2 зелья.");
+  }
+
+  recordQuestKill(type) {
+    if (type !== "slime" || this.quest.status !== "active") return;
+    this.quest.progress = Math.min(this.quest.target, this.quest.progress + 1);
+    if (this.quest.progress >= this.quest.target) { this.quest.status = "complete"; toast("Задание выполнено! Вернись к Проводнику."); }
+    this.save(false);
   }
 
   createCombatTextures() {
@@ -437,7 +539,9 @@ class EldoriaWorld extends PhaserRef.Scene {
   defeatEnemy(enemy) {
     if(!enemy?.active)return;
     const x=enemy.x,y=enemy.y,drop=enemy.getData("drop"),amount=enemy.getData("amount"),xp=enemy.getData("xp");
+    const enemyType = enemy.getData("type");
     enemy.destroy();this.inventory[drop]=(this.inventory[drop]||0)+amount;
+    this.recordQuestKill(enemyType);
     if(Math.random()<.22)this.inventory.coin=(this.inventory.coin||0)+1;
     this.addFloatingLoot(x,y,drop,amount);this.addExperience(xp);
     this.renderHotbar();this.renderInventory();
@@ -569,6 +673,7 @@ class EldoriaWorld extends PhaserRef.Scene {
     });
     this.input.keyboard.on("keydown-B", () => this.toggleBuildMode());
     this.input.keyboard.on("keydown-F5", () => this.save(true));
+    this.input.keyboard.on("keydown-F", () => { if (this.activeNPC) this.openNPC(this.activeNPC); });
     this.createJoystick();
     $("action-button").addEventListener("pointerdown", e => {
       e.preventDefault();
@@ -995,6 +1100,7 @@ class EldoriaWorld extends PhaserRef.Scene {
         equippedArmor: this.equippedArmor,
         hotbar: this.hotbar,
         chestContents: Array.from(this.chestContents.entries()),
+        quest: this.quest,
         overrides: Array.from(this.overrides.entries())
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -1054,6 +1160,8 @@ class EldoriaWorld extends PhaserRef.Scene {
       this.mineClock = 0;
     }
 
+    this.activeNPC = this.findNearbyNPC();
+    $("npc-interact").classList.toggle("hidden", !this.activeNPC);
     if (this.keys.save.isDown) {
       if (!this.saveKeyDown) this.save(true);
       this.saveKeyDown = true;
@@ -1061,6 +1169,7 @@ class EldoriaWorld extends PhaserRef.Scene {
 
     this.updateEnemies(delta);
     this.refreshChunks(false);
+    this.refreshVillage(false);
     this.updateHud();
     this.saveClock += delta;
     if (this.saveClock > 15000) {
