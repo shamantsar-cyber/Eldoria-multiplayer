@@ -491,7 +491,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       }
       if (!pointer.wasTouch) {
         this.actionHeld = true;
-        this.mineClock = 280;
+        this.mineClock = 0;
       }
     });
     this.input.on("pointerup", () => { this.actionHeld = false; });
@@ -618,6 +618,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       row.innerHTML = '<span>' + ITEM_META[key].icon + " " + ITEM_META[key].label + '<small>У тебя: ' + carried + ' · В сундуке: ' + stored + '</small></span><span><button data-store="' + key + '" ' + (carried < 1 ? "disabled" : "") + '>→</button><button data-take="' + key + '" ' + (stored < 1 ? "disabled" : "") + '>←</button></span>';
       list.appendChild(row);
     });
+    if (!list.children.length) list.innerHTML = '<p class="panel-note">Сундук пока пуст. Положи сюда предметы из инвентаря.</p>';
     list.querySelectorAll("[data-store]").forEach(button => button.onclick = () => this.transferChest(button.dataset.store, 1));
     list.querySelectorAll("[data-take]").forEach(button => button.onclick = () => this.transferChest(button.dataset.take, -1));
   }
