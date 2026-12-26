@@ -183,6 +183,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       this.equippedWeapon = saved.equippedWeapon || this.equippedWeapon;
       this.equippedArmor = saved.equippedArmor || null;
       this.experience = Number(saved.experience) || 0; this.experienceNext = Number(saved.experienceNext) || 60;
+      this.level = Math.max(1, Number(saved.level) || 1);
       this.maxHealth = Math.max(100, Number(saved.maxHealth) || 100); this.health = Math.max(1, Math.min(this.maxHealth, Number(saved.health) || this.maxHealth));
       this.hotbar = Array.isArray(saved.hotbar) ? saved.hotbar.slice(0, 8).map(key => ITEM_META[key] ? key : null) : HOTBAR.slice();
       while (this.hotbar.length < 8) this.hotbar.push(null);
@@ -383,6 +384,9 @@ class EldoriaWorld extends PhaserRef.Scene {
     const fill=$("health-fill"),value=$("health-value");
     if(fill)fill.style.width=(this.health/this.maxHealth*100)+"%";
     if(value)value.textContent=Math.ceil(this.health)+" / "+this.maxHealth;
+    const xpValue=$("xp-value"),xpFill=$("xp-fill");
+    if(xpValue)xpValue.textContent="Уровень "+(this.level||1)+" · "+(this.experience||0)+" XP";
+    if(xpFill)xpFill.style.width=((this.experience||0)/(this.experienceNext||60)*100)+"%";
   }
 
   updateEnemies(delta) {
@@ -975,7 +979,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       const data = {
         seed: this.seed,
         player: { x: this.player.x, y: this.player.y },
-        health:this.health,maxHealth:this.maxHealth,experience:this.experience||0,experienceNext:this.experienceNext||60,
+        health:this.health,maxHealth:this.maxHealth,experience:this.experience||0,experienceNext:this.experienceNext||60,level:this.level||1,
         inventory: this.inventory,
         selected: this.selected,
         equipped: this.equipped,
