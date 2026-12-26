@@ -27,6 +27,7 @@ const ITEM_META = {
   dirt: { label: "Земля", icon: "🟫", kind: "block" },
   grass: { label: "Дёрн", icon: "🌱", kind: "block" },
   stone: { label: "Камень", icon: "🪨", kind: "block" },
+  dungeon_brick: { label: "Кирпич подземелья", icon: "🧱", kind: "block" },
   sand: { label: "Песок", icon: "🟨", kind: "block" },
   wood: { label: "Древесина", icon: "🪵", kind: "block" },
   leaves: { label: "Листва", icon: "🍃", kind: "block" },
