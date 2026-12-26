@@ -50,3 +50,5 @@
 
 /* Stage 3: health display */
 .health-status{min-width:112px}.health-status i{display:block;height:6px;margin-top:5px;background:#ffffff24;border-radius:8px;overflow:hidden}.health-status i span{display:block;width:100%;height:100%;background:#79c77b;transition:width .15s ease}.touch-device .health-status{display:block!important;position:fixed;left:8px;top:72px;width:118px;min-width:0;padding:6px 8px}.touch-device .health-status b{font-size:11px}.touch-device .health-status small{font-size:9px}@media(max-width:700px){.health-status{display:block!important;position:fixed;left:8px;top:72px;width:118px;min-width:0;padding:6px 8px}.health-status b{font-size:11px}.health-status small{font-size:9px}}
+
+.xp-track{display:block;height:4px;margin-top:3px;background:#ffffff24;border-radius:8px;overflow:hidden}.xp-track span{display:block;width:0;height:100%;background:#e6c276;transition:width .15s ease}
