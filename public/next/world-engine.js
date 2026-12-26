@@ -205,7 +205,14 @@ class EldoriaWorld extends PhaserRef.Scene {
     });
     this.time.addEvent({ delay: 15000, loop: true, callback: () => this.save(false) });
     $("save-button").onclick = () => this.save(true);
-    $("inventory-button").onclick = () => $("inventory-panel").classList.toggle("hidden");
+    $("inventory-button").onclick = () => {
+      if ($("inventory-panel").classList.contains("hidden")) this.openInventory();
+      else $("inventory-panel").classList.add("hidden");
+    };
+    $("craft-button").onclick = () => {
+      this.openInventory();
+      this.showInventoryTab("crafting");
+    };
     $("build-button").onclick = () => this.toggleBuildMode();
     $("close-inventory").onclick = () => $("inventory-panel").classList.add("hidden");
     $("new-world-button").onclick = () => this.newWorld();
@@ -553,6 +560,10 @@ class EldoriaWorld extends PhaserRef.Scene {
   selectItem(key) {
     if (!key || !ITEM_META[key]) return;
     const meta = ITEM_META[key];
+    if ((meta.kind === "tool" || meta.kind === "weapon" || meta.kind === "armor") && (this.inventory[key] || 0) < 1) {
+      toast("Сначала создай этот предмет на верстаке.");
+      return;
+    }
     this.selected = key;
     if (meta.kind === "tool") this.equipped = key;
     if (meta.kind === "weapon") this.equippedWeapon = key;
@@ -560,7 +571,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       if ((this.inventory[key] || 0) < 1) { toast("Такого предмета нет в инвентаре."); return; }
       this.equippedArmor = key;
     }
-    if (meta.kind === "consumable" && (this.inventory[key] || 0) > 0) toast("Зелья будут использоваться после добавления системы здоровья.");
+    if (meta.kind === "consumable" && (this.inventory[key] || 0) > 0) toast("Система использования зелий появится вместе со здоровьем на следующем этапе.");
     this.renderHotbar();
     this.renderInventory();
     this.updateHud();
@@ -781,7 +792,7 @@ class EldoriaWorld extends PhaserRef.Scene {
     Object.keys(ITEM_META).forEach(key => {
       const meta = ITEM_META[key];
       const count = this.inventory[key] || 0;
-      if (count <= 0 && meta.kind !== "tool" && meta.kind !== "weapon" && meta.kind !== "armor") return;
+      if (count <= 0 && this.equipped !== key && this.equippedWeapon !== key && this.equippedArmor !== key) return;
       const row = document.createElement("button");
       row.type = "button";
       row.className = "inventory-item-slot";
