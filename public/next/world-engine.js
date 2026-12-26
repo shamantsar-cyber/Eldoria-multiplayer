@@ -10,11 +10,18 @@ const CHUNK_W = 24;
 const CHUNK_H = 16;
 const MAX_WORLD_Y = 128;
 const SAVE_KEY = "eldoria_world_v3";
-const HOTBAR = ["pickaxe", "axe", "sword", "dirt", "stone", "wood", "torch"];
+const HOTBAR = ["pickaxe", "axe", "sword", "dirt", "stone", "wood", "torch", null];
 const ITEM_META = {
-  pickaxe: { label: "Кирка", icon: "⛏️", kind: "tool" },
-  axe: { label: "Топор", icon: "🪓", kind: "tool" },
-  sword: { label: "Меч", icon: "⚔️", kind: "tool" },
+  pickaxe: { label: "Каменная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 1 },
+  wooden_pickaxe: { label: "Деревянная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 1.15 },
+  copper_pickaxe: { label: "Медная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 2 },
+  iron_pickaxe: { label: "Железная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 3 },
+  axe: { label: "Каменный топор", icon: "🪓", kind: "tool", toolType: "axe", power: 1 },
+  wooden_axe: { label: "Деревянный топор", icon: "🪓", kind: "tool", toolType: "axe", power: 1.1 },
+  copper_axe: { label: "Медный топор", icon: "🪓", kind: "tool", toolType: "axe", power: 2 },
+  sword: { label: "Меч", icon: "⚔️", kind: "weapon", damage: 8 },
+  wooden_sword: { label: "Деревянный меч", icon: "🗡️", kind: "weapon", damage: 12 },
+  copper_sword: { label: "Медный меч", icon: "⚔️", kind: "weapon", damage: 20 },
   dirt: { label: "Земля", icon: "🟫", kind: "block" },
   grass: { label: "Дёрн", icon: "🌱", kind: "block" },
   stone: { label: "Камень", icon: "🪨", kind: "block" },
@@ -22,15 +29,37 @@ const ITEM_META = {
   wood: { label: "Древесина", icon: "🪵", kind: "block" },
   leaves: { label: "Листва", icon: "🍃", kind: "block" },
   torch: { label: "Факел", icon: "🔥", kind: "placeable" },
+  workbench: { label: "Верстак", icon: "🪚", kind: "placeable" },
+  chest: { label: "Сундук", icon: "📦", kind: "placeable" },
+  wooden_armor: { label: "Деревянная броня", icon: "🛡️", kind: "armor", defense: 2 },
+  copper_armor: { label: "Медная броня", icon: "🛡️", kind: "armor", defense: 5 },
+  potion: { label: "Зелье", icon: "🧪", kind: "consumable" },
   copper: { label: "Медь", icon: "🟠", kind: "material" },
   iron: { label: "Железо", icon: "⚙️", kind: "material" },
   gold: { label: "Золото", icon: "🟡", kind: "material" },
   crystal: { label: "Кристалл", icon: "💎", kind: "material" }
 };
 const DEFAULT_INVENTORY = {
+  pickaxe: 1, axe: 1, sword: 1, wooden_pickaxe: 0, copper_pickaxe: 0, iron_pickaxe: 0,
+  wooden_axe: 0, copper_axe: 0, wooden_sword: 0, copper_sword: 0,
   dirt: 24, grass: 0, stone: 12, sand: 0, wood: 12, leaves: 0, torch: 0,
+  workbench: 0, chest: 0, wooden_armor: 0, copper_armor: 0, potion: 0,
   copper: 0, iron: 0, gold: 0, crystal: 0
 };
+const RECIPES = [
+  { id: "torch", output: "torch", amount: 4, name: "Факелы ×4", icon: "🔥", cost: { wood: 2 } },
+  { id: "workbench", output: "workbench", amount: 1, name: "Верстак", icon: "🪚", cost: { wood: 10 } },
+  { id: "wooden_pickaxe", output: "wooden_pickaxe", amount: 1, name: "Деревянная кирка", icon: "⛏️", cost: { wood: 8, stone: 4 } },
+  { id: "wooden_axe", output: "wooden_axe", amount: 1, name: "Деревянный топор", icon: "🪓", cost: { wood: 6, stone: 3 } },
+  { id: "wooden_sword", output: "wooden_sword", amount: 1, name: "Деревянный меч", icon: "🗡️", cost: { wood: 7 } },
+  { id: "wooden_armor", output: "wooden_armor", amount: 1, name: "Деревянная броня", icon: "🛡️", cost: { wood: 18, leaves: 6 } },
+  { id: "chest", output: "chest", amount: 1, name: "Сундук", icon: "📦", cost: { wood: 8, iron: 2 }, station: true },
+  { id: "copper_pickaxe", output: "copper_pickaxe", amount: 1, name: "Медная кирка", icon: "⛏️", cost: { wood: 8, copper: 10 }, station: true },
+  { id: "copper_axe", output: "copper_axe", amount: 1, name: "Медный топор", icon: "🪓", cost: { wood: 6, copper: 8 }, station: true },
+  { id: "copper_sword", output: "copper_sword", amount: 1, name: "Медный меч", icon: "⚔️", cost: { wood: 4, copper: 12 }, station: true },
+  { id: "copper_armor", output: "copper_armor", amount: 1, name: "Медная броня", icon: "🛡️", cost: { copper: 22, iron: 6 }, station: true },
+  { id: "potion", output: "potion", amount: 1, name: "Зелье восстановления", icon: "🧪", cost: { crystal: 1, gold: 1 } }
+];
 const $ = id => document.getElementById(id);
 const toast = message => {
   const node = $("toast");
@@ -120,6 +149,13 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.seed = Math.floor(Math.random() * 900000000) + 100000000;
     this.selected = "pickaxe";
     this.equipped = "pickaxe";
+    this.equippedWeapon = "sword";
+    this.equippedArmor = null;
+    this.hotbar = HOTBAR.slice();
+    this.chestContents = new Map();
+    this.activeChestKey = null;
+    this.dragState = null;
+    this.dragMoved = false;
     this.buildMode = false;
     this.target = { x: 0, y: 0 };
     this.actionHeld = false;
@@ -136,6 +172,11 @@ class EldoriaWorld extends PhaserRef.Scene {
       this.overrides = new Map(saved.overrides || []);
       this.selected = saved.selected || this.selected;
       this.equipped = saved.equipped || this.equipped;
+      this.equippedWeapon = saved.equippedWeapon || this.equippedWeapon;
+      this.equippedArmor = saved.equippedArmor || null;
+      this.hotbar = Array.isArray(saved.hotbar) ? saved.hotbar.slice(0, 8) : HOTBAR.slice();
+      while (this.hotbar.length < 8) this.hotbar.push(null);
+      this.chestContents = new Map(saved.chestContents || []);
     }
     this.makeTextures();
     this.ground = this.physics.add.staticGroup();
@@ -168,7 +209,16 @@ class EldoriaWorld extends PhaserRef.Scene {
     $("build-button").onclick = () => this.toggleBuildMode();
     $("close-inventory").onclick = () => $("inventory-panel").classList.add("hidden");
     $("new-world-button").onclick = () => this.newWorld();
+    $("inventory-tab").onclick = () => this.showInventoryTab("inventory");
+    $("crafting-tab").onclick = () => this.showInventoryTab("crafting");
+    $("close-storage").onclick = () => $("storage-panel").classList.add("hidden");
+    $("use-target-button").onclick = () => this.useTargetStructure();
+    document.addEventListener("pointermove", e => this.updateItemDrag(e));
+    document.addEventListener("pointerup", e => this.finishItemDrag(e));
+    document.addEventListener("pointercancel", () => { this.dragState = null; });
     this.positionMobileControls();
+    this.renderInventory();
+    this.renderHotbar();
     if (!saved) toast("Мир создан. Нажми на блок, чтобы выбрать его для добычи.");
     else toast("Мир загружен. Изменения блоков сохранены.");
   }
@@ -186,7 +236,8 @@ class EldoriaWorld extends PhaserRef.Scene {
       snow: [0xa9c4d0, 0xf0f6f4], wood: [0x70472b, 0xb17a43],
       leaves: [0x2d673e, 0x5e9e54], copper: [0x854f3b, 0xd58a57],
       iron: [0x667d89, 0xb0c4cb], gold: [0x9b7838, 0xf2d26c],
-      crystal: [0x386b91, 0x91d9ed], bedrock: [0x262c34, 0x515d69]
+      crystal: [0x386b91, 0x91d9ed], bedrock: [0x262c34, 0x515d69],
+      torch: [0x77512f, 0xffcb68], workbench: [0x70472b, 0xc79556], chest: [0x784a24, 0xd7a24e]
     };
     Object.keys(palettes).forEach(name => {
       const colors = palettes[name];
@@ -226,6 +277,21 @@ class EldoriaWorld extends PhaserRef.Scene {
         g.fillStyle(0xc2f3ff, 0.9);
         g.fillTriangle(16, 4, 23, 16, 16, 28);
         g.fillTriangle(16, 4, 9, 16, 16, 28);
+      }
+      if (name === "torch") {
+        g.fillStyle(0x4c392b, 1); g.fillRect(14, 13, 4, 17);
+        g.fillStyle(0xffd36e, 1); g.fillTriangle(16, 1, 23, 13, 9, 13);
+        g.fillStyle(0xfff3b0, 0.9); g.fillCircle(16, 9, 3);
+      }
+      if (name === "workbench") {
+        g.fillStyle(0x4b3327, 1); g.fillRect(3, 10, 26, 7);
+        g.fillRect(6, 17, 4, 14); g.fillRect(22, 17, 4, 14);
+        g.fillStyle(0xe1b779, 1); g.fillRect(6, 11, 20, 3);
+      }
+      if (name === "chest") {
+        g.fillStyle(0x4b3327, 1); g.fillRect(3, 11, 26, 18);
+        g.fillStyle(0xc68a40, 1); g.fillRect(3, 7, 26, 9);
+        g.fillStyle(0xf3d17e, 1); g.fillRect(14, 12, 4, 9);
       }
       g.generateTexture("tile-" + name, TILE, TILE);
     });
@@ -422,6 +488,175 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.targetMarker.clear();
     this.targetMarker.lineStyle(2, clicked ? 0xffe5a0 : 0xf4f0da, clicked ? 1 : 0.72);
     this.targetMarker.strokeRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
+    const targetType = this.getTile(x, y);
+    const useButton = $("use-target-button");
+    useButton.classList.toggle("hidden", targetType !== "chest" && targetType !== "workbench");
+    useButton.textContent = targetType === "chest" ? "Открыть сундук" : "Открыть верстак";
+  }
+
+  useTargetStructure() {
+    if (!this.targetInReach()) { toast("Подойди ближе."); return; }
+    const key = tileKey(this.target.x, this.target.y);
+    const type = this.getTile(this.target.x, this.target.y);
+    if (type === "workbench") {
+      $("inventory-panel").classList.remove("hidden");
+      this.showInventoryTab("crafting");
+      $("crafting-help").textContent = "Верстак рядом: доступны улучшенные рецепты.";
+      return;
+    }
+    if (type === "chest") {
+      this.activeChestKey = key;
+      this.renderChest();
+      $("storage-panel").classList.remove("hidden");
+      return;
+    }
+    toast("Здесь нечего использовать.");
+  }
+
+  hasNearbyWorkbench() {
+    for (const [key, type] of this.overrides) {
+      if (type !== "workbench") continue;
+      const [x, y] = key.split(",").map(Number);
+      if (PhaserRef.Math.Distance.Between(this.player.x, this.player.y, (x + 0.5) * TILE, (y + 0.5) * TILE) <= TILE * 7) return true;
+    }
+    return false;
+  }
+
+  canCraft(recipe) {
+    const enough = Object.entries(recipe.cost).every(([key, amount]) => (this.inventory[key] || 0) >= amount);
+    return enough && (!recipe.station || this.hasNearbyWorkbench());
+  }
+
+  craft(recipeId) {
+    const recipe = RECIPES.find(item => item.id === recipeId);
+    if (!recipe) return;
+    if (recipe.station && !this.hasNearbyWorkbench()) { toast("Для этого рецепта нужен поставленный рядом верстак."); return; }
+    if (!this.canCraft(recipe)) { toast("Недостаточно материалов."); return; }
+    Object.entries(recipe.cost).forEach(([key, amount]) => { this.inventory[key] -= amount; });
+    this.inventory[recipe.output] = (this.inventory[recipe.output] || 0) + recipe.amount;
+    toast("Создано: " + ITEM_META[recipe.output].label);
+    this.renderInventory();
+    this.renderCrafting();
+    this.renderHotbar();
+    this.save(false);
+  }
+
+  showInventoryTab(tab) {
+    const crafting = tab === "crafting";
+    $("inventory-view").classList.toggle("hidden", crafting);
+    $("crafting-view").classList.toggle("hidden", !crafting);
+    $("inventory-tab").classList.toggle("active", !crafting);
+    $("crafting-tab").classList.toggle("active", crafting);
+    if (crafting) this.renderCrafting();
+  }
+
+  selectItem(key) {
+    if (!key || !ITEM_META[key]) return;
+    const meta = ITEM_META[key];
+    this.selected = key;
+    if (meta.kind === "tool") this.equipped = key;
+    if (meta.kind === "weapon") this.equippedWeapon = key;
+    if (meta.kind === "armor") {
+      if ((this.inventory[key] || 0) < 1) { toast("Такого предмета нет в инвентаре."); return; }
+      this.equippedArmor = key;
+    }
+    if (meta.kind === "consumable" && (this.inventory[key] || 0) > 0) toast("Зелья будут использоваться после добавления системы здоровья.");
+    this.renderHotbar();
+    this.renderInventory();
+    this.updateHud();
+  }
+
+  renderCrafting() {
+    const list = $("crafting-list");
+    list.innerHTML = "";
+    RECIPES.forEach(recipe => {
+      const canCraft = this.canCraft(recipe);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "recipe-card" + (canCraft ? " available" : "");
+      const costs = Object.entries(recipe.cost).map(([key, amount]) => (ITEM_META[key]?.icon || "") + " " + amount + " " + (ITEM_META[key]?.label || key) + " · есть " + (this.inventory[key] || 0)).join("  /  ");
+      button.innerHTML = '<span class="recipe-icon">' + recipe.icon + '</span><span class="recipe-body"><b>' + recipe.name + '</b><small>' + costs + (recipe.station ? " · нужен верстак" : "") + '</small></span><strong>' + (canCraft ? "Создать" : "Недоступно") + '</strong>';
+      button.disabled = !canCraft;
+      button.addEventListener("click", () => this.craft(recipe.id));
+      list.appendChild(button);
+    });
+    $("crafting-help").textContent = this.hasNearbyWorkbench() ? "Верстак рядом: доступны улучшенные рецепты." : "Часть рецептов требует поставленный рядом верстак.";
+  }
+
+  renderChest() {
+    const contents = this.chestContents.get(this.activeChestKey) || {};
+    const list = $("storage-list");
+    list.innerHTML = "";
+    const keys = Object.keys(ITEM_META).filter(key => ITEM_META[key].kind !== "tool" && ITEM_META[key].kind !== "weapon" && ITEM_META[key].kind !== "armor");
+    keys.forEach(key => {
+      const carried = this.inventory[key] || 0;
+      const stored = contents[key] || 0;
+      if (!carried && !stored) return;
+      const row = document.createElement("div");
+      row.className = "storage-row";
+      row.innerHTML = '<span>' + ITEM_META[key].icon + " " + ITEM_META[key].label + '<small>У тебя: ' + carried + ' · В сундуке: ' + stored + '</small></span><span><button data-store="' + key + '" ' + (carried < 1 ? "disabled" : "") + '>→</button><button data-take="' + key + '" ' + (stored < 1 ? "disabled" : "") + '>←</button></span>';
+      list.appendChild(row);
+    });
+    list.querySelectorAll("[data-store]").forEach(button => button.onclick = () => this.transferChest(button.dataset.store, 1));
+    list.querySelectorAll("[data-take]").forEach(button => button.onclick = () => this.transferChest(button.dataset.take, -1));
+  }
+
+  transferChest(key, direction) {
+    const contents = this.chestContents.get(this.activeChestKey) || {};
+    if (direction > 0) {
+      if ((this.inventory[key] || 0) < 1) return;
+      this.inventory[key]--;
+      contents[key] = (contents[key] || 0) + 1;
+    } else {
+      if ((contents[key] || 0) < 1) return;
+      contents[key]--;
+      this.inventory[key] = (this.inventory[key] || 0) + 1;
+    }
+    this.chestContents.set(this.activeChestKey, contents);
+    this.renderChest();
+    this.renderInventory();
+    this.renderHotbar();
+    this.save(false);
+  }
+
+  beginItemDrag(event, key, source, index) {
+    if (event.button !== undefined && event.button !== 0) return;
+    this.dragState = { key, source, index, startX: event.clientX, startY: event.clientY, moved: false };
+  }
+
+  updateItemDrag(event) {
+    if (!this.dragState) return;
+    if (Math.hypot(event.clientX - this.dragState.startX, event.clientY - this.dragState.startY) > 9) this.dragState.moved = true;
+  }
+
+  finishItemDrag(event) {
+    const drag = this.dragState;
+    if (!drag) return;
+    this.dragState = null;
+    this.dragMoved = drag.moved;
+    setTimeout(() => { this.dragMoved = false; }, 100);
+    if (!drag.moved) return;
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    const slot = target && target.closest("[data-hotbar-slot]");
+    if (slot) {
+      const index = Number(slot.dataset.hotbarSlot);
+      const old = this.hotbar[index];
+      this.hotbar[index] = drag.key;
+      if (drag.source === "hotbar") this.hotbar[drag.index] = old || null;
+      this.renderHotbar();
+      this.save(false);
+      return;
+    }
+    if (drag.source === "hotbar" && target && target.closest("#inventory-view")) {
+      this.hotbar[drag.index] = null;
+      this.renderHotbar();
+      this.save(false);
+    }
+  }
+
+  openInventory() {
+    $("inventory-panel").classList.remove("hidden");
+    this.showInventoryTab("inventory");
   }
 
   targetInReach() {
@@ -445,12 +680,13 @@ class EldoriaWorld extends PhaserRef.Scene {
       return;
     }
     const requiredTool = type === "wood" || type === "leaves" ? "axe" : "pickaxe";
-    if (this.equipped !== requiredTool) {
-      toast(type === "wood" || type === "leaves" ? "Выбери топор." : "Выбери кирку.");
+    const toolMeta = ITEM_META[this.equipped] || ITEM_META.pickaxe;
+    if (toolMeta.toolType !== requiredTool) {
+      toast(requiredTool === "axe" ? "Для дерева нужен топор." : "Для этого блока нужна кирка.");
       return;
     }
-    const hardness = ({ dirt: 2, grass: 2, sand: 1, leaves: 1, wood: 3, stone: 4, copper: 4, iron: 5, gold: 6, crystal: 7, snow: 1 })[type] || 3;
-    const hits = (this.damage.get(key) || 0) + 1;
+    const hardness = ({ dirt: 2, grass: 2, sand: 1, leaves: 1, wood: 3, stone: 4, copper: 4, iron: 5, gold: 6, crystal: 7, snow: 1, torch: 1, workbench: 4, chest: 4 })[type] || 3;
+    const hits = (this.damage.get(key) || 0) + (toolMeta.power || 1);
     this.damage.set(key, hits);
     block.setAlpha(Math.max(0.25, 1 - hits / (hardness + 1) * 0.72));
     if (hits < hardness) {
@@ -461,7 +697,12 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.overrides.set(key, null);
     block.destroy();
     this.blocks.delete(key);
-    const drop = type === "grass" ? "dirt" : type === "snow" ? "dirt" : type;
+    const drop = type === "grass" || type === "snow" ? "dirt" : type;
+    if (type === "chest") {
+      const contents = this.chestContents.get(key) || {};
+      Object.entries(contents).forEach(([item, amount]) => { this.inventory[item] = (this.inventory[item] || 0) + amount; });
+      this.chestContents.delete(key);
+    }
     if (this.inventory[drop] !== undefined) this.inventory[drop] += type === "stone" ? 1 : type === "wood" ? 2 : 1;
     this.renderHotbar();
     this.renderInventory();
@@ -480,8 +721,8 @@ class EldoriaWorld extends PhaserRef.Scene {
     }
     const key = this.selected;
     const meta = ITEM_META[key];
-    if (!meta || meta.kind !== "block" || (this.inventory[key] || 0) < 1) {
-      toast("Выбери блок на панели быстрого доступа.");
+    if (!meta || (meta.kind !== "block" && meta.kind !== "placeable") || (this.inventory[key] || 0) < 1) {
+      toast("Выбери блок или предмет строительства на панели.");
       return;
     }
     const x = this.target.x;
@@ -496,6 +737,7 @@ class EldoriaWorld extends PhaserRef.Scene {
     }
     this.inventory[key]--;
     this.overrides.set(tileKey(x, y), key);
+    if (key === "chest" && !this.chestContents.has(tileKey(x, y))) this.chestContents.set(tileKey(x, y), {});
     const chunkKey = Math.floor(x / CHUNK_W) + ":" + Math.floor(y / CHUNK_H);
     if (!this.chunks.has(chunkKey)) this.loadChunk(Math.floor(x / CHUNK_W), Math.floor(y / CHUNK_H), chunkKey);
     const block = this.ground.create((x + 0.5) * TILE, (y + 0.5) * TILE, "tile-" + key);
@@ -519,19 +761,16 @@ class EldoriaWorld extends PhaserRef.Scene {
   renderHotbar() {
     const bar = $("hotbar");
     bar.innerHTML = "";
-    HOTBAR.forEach((key, index) => {
-      const meta = ITEM_META[key];
+    this.hotbar.forEach((key, index) => {
+      const meta = key ? ITEM_META[key] : null;
       const button = document.createElement("button");
       button.className = "hot-slot" + (this.selected === key ? " selected" : "");
       button.type = "button";
-      button.title = meta.label;
-      button.innerHTML = '<small>' + (index + 1) + '</small><span>' + meta.icon + '</span><b>' + (meta.kind === "tool" ? "" : (this.inventory[key] || 0)) + '</b>';
-      button.addEventListener("click", () => {
-        this.selected = key;
-        if (meta.kind === "tool") this.equipped = key;
-        this.renderHotbar();
-        this.updateHud();
-      });
+      button.dataset.hotbarSlot = String(index);
+      button.title = meta ? meta.label : "Пустой слот";
+      button.innerHTML = '<small>' + (index + 1) + '</small><span>' + (meta ? meta.icon : "＋") + '</span><b>' + (meta ? ((this.inventory[key] || 0) > 0 ? this.inventory[key] : "") : "") + '</b>';
+      button.addEventListener("pointerdown", event => { if (key) this.beginItemDrag(event, key, "hotbar", index); });
+      button.addEventListener("click", () => { if (key && !this.dragMoved) this.selectItem(key); });
       bar.appendChild(button);
     });
   }
@@ -541,19 +780,31 @@ class EldoriaWorld extends PhaserRef.Scene {
     list.innerHTML = "";
     Object.keys(ITEM_META).forEach(key => {
       const meta = ITEM_META[key];
-      const count = this.inventory[key];
-      if (count === undefined && meta.kind !== "tool") return;
-      const row = document.createElement("div");
-      row.className = "inventory-row";
-      row.innerHTML = '<span>' + meta.icon + " " + meta.label + '</span><b>' + (meta.kind === "tool" ? (this.equipped === key ? "В руках" : "Инструмент") : (count || 0)) + '</b>';
+      const count = this.inventory[key] || 0;
+      if (count <= 0 && meta.kind !== "tool" && meta.kind !== "weapon" && meta.kind !== "armor") return;
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "inventory-item-slot";
+      row.dataset.item = key;
+      row.innerHTML = '<span class="item-name">' + meta.icon + " " + meta.label + '</span><span class="item-count">' + count + '</span><small>' + this.equipmentLabel(key) + '</small>';
+      row.addEventListener("pointerdown", event => this.beginItemDrag(event, key, "inventory", -1));
+      row.addEventListener("click", () => { if (!this.dragMoved) this.selectItem(key); });
       list.appendChild(row);
     });
+  }
+
+  equipmentLabel(key) {
+    if (this.equipped === key) return "Инструмент в руках";
+    if (this.equippedWeapon === key) return "Оружие экипировано";
+    if (this.equippedArmor === key) return "Броня надета";
+    return ITEM_META[key]?.kind === "tool" || ITEM_META[key]?.kind === "weapon" || ITEM_META[key]?.kind === "armor" ? "Нажми, чтобы экипировать" : "Перетащи в быстрый слот";
   }
 
   updateHud() {
     $("world-seed").textContent = "МИР " + String(this.seed).slice(0, 6);
     $("biome-label").textContent = this.biomeName(biomeAt(Math.floor(this.player.x / TILE), this.seed));
     $("tool-label").textContent = ITEM_META[this.equipped].label;
+    $("equipment-label").textContent = (this.equippedWeapon && ITEM_META[this.equippedWeapon] ? ITEM_META[this.equippedWeapon].label : "Без оружия") + (this.equippedArmor ? " · " + ITEM_META[this.equippedArmor].label : "");
     $("coords-label").textContent = Math.floor(this.player.x / TILE) + " : " + Math.floor(this.player.y / TILE);
   }
 
@@ -569,6 +820,10 @@ class EldoriaWorld extends PhaserRef.Scene {
         inventory: this.inventory,
         selected: this.selected,
         equipped: this.equipped,
+        equippedWeapon: this.equippedWeapon,
+        equippedArmor: this.equippedArmor,
+        hotbar: this.hotbar,
+        chestContents: Array.from(this.chestContents.entries()),
         overrides: Array.from(this.overrides.entries())
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
