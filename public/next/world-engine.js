@@ -762,10 +762,14 @@ class EldoriaWorld extends PhaserRef.Scene {
     if (key === "chest" && !this.chestContents.has(tileKey(x, y))) this.chestContents.set(tileKey(x, y), {});
     const chunkKey = Math.floor(x / CHUNK_W) + ":" + Math.floor(y / CHUNK_H);
     if (!this.chunks.has(chunkKey)) this.loadChunk(Math.floor(x / CHUNK_W), Math.floor(y / CHUNK_H), chunkKey);
-    const block = this.ground.create((x + 0.5) * TILE, (y + 0.5) * TILE, "tile-" + key);
-    block.setDepth(2).setData({ worldX: x, worldY: y, type: key });
-    this.blocks.set(tileKey(x, y), block);
-    this.chunks.get(chunkKey).objects.push(block);
+    const cellKey = tileKey(x, y);
+    let block = this.blocks.get(cellKey);
+    if (!block || !block.active) {
+      block = this.ground.create((x + 0.5) * TILE, (y + 0.5) * TILE, "tile-" + key);
+      block.setDepth(2).setData({ worldX: x, worldY: y, type: key });
+      this.blocks.set(cellKey, block);
+      this.chunks.get(chunkKey).objects.push(block);
+    }
     this.renderHotbar();
     this.renderInventory();
     this.updateHud();
