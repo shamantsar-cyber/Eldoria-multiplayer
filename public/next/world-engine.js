@@ -16,7 +16,6 @@ const ITEM_META = {
   wooden_pickaxe: { label: "Деревянная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 1.15 },
   copper_pickaxe: { label: "Медная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 2 },
   iron_pickaxe: { label: "Железная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 3 },
-  iron_pickaxe: { label: "Железная кирка", icon: "⛏️", kind: "tool", toolType: "pickaxe", power: 3 },
   axe: { label: "Каменный топор", icon: "🪓", kind: "tool", toolType: "axe", power: 1 },
   wooden_axe: { label: "Деревянный топор", icon: "🪓", kind: "tool", toolType: "axe", power: 1.1 },
   copper_axe: { label: "Медный топор", icon: "🪓", kind: "tool", toolType: "axe", power: 2 },
