@@ -76,12 +76,13 @@ socket.on('disconnect',()=>{
   document.querySelector('#intro').style.display='grid';
   status.textContent='Связь потеряна. Переподключаемся…';
 });
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc6dc);scene.fog=new THREE.Fog(0x9bc6dc,35,105);
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,180);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc6dc);scene.fog=new THREE.Fog(0x9bc6dc,220,820);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1500);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.querySelector('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdceeff,0x53613b,2));const sun=new THREE.DirectionalLight(0xffedc4,2);sun.position.set(-25,40,20);sun.castShadow=true;scene.add(sun);
 const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),material(0x477b45));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ground.geometry.dispose();ground.geometry=new THREE.PlaneGeometry(1200,1200);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(8,115),material(0xb59a70));road.rotation.x=-Math.PI/2;road.position.set(0,.02,-28);scene.add(road);
 function box(x,y,z,sx,sy,sz,c){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material(c));m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m}
 function tree(x,z,s=1){let t=new THREE.Mesh(new THREE.CylinderGeometry(.2*s,.3*s,2*s,7),material(0x68452b));t.position.set(x,s,z);scene.add(t);let c=new THREE.Mesh(new THREE.ConeGeometry(1.25*s,3.3*s,7),material(0x245b3d));c.position.set(x,2.5*s,z);scene.add(c)}
@@ -218,6 +219,82 @@ for(let i=0;i<42;i++){
   stem.position.set(x,.19,z); scene.add(stem);
   const bloom=new THREE.Mesh(new THREE.IcosahedronGeometry(.13,0),flowerMats[i%flowerMats.length]);
   bloom.position.set(x,.43,z); scene.add(bloom);
+}
+
+
+// ELDORIA OPEN WORLD 3.0 — a genuinely explorable continent around the starter village.
+const worldDecor=new THREE.Group(); scene.add(worldDecor);
+function terrainPatch(x,z,rx,rz,color,seed=0){
+  const pts=[]; for(let i=0;i<48;i++){const a=i/48*Math.PI*2;const wobble=1+.055*Math.sin(a*5+seed)+.035*Math.cos(a*9-seed);pts.push(new THREE.Vector2(Math.cos(a)*rx*wobble,Math.sin(a)*rz*wobble));}
+  const shape=new THREE.Shape();shape.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)shape.lineTo(pts[i].x,pts[i].y);shape.closePath();
+  const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),material(color));mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.045,z);mesh.receiveShadow=true;worldDecor.add(mesh);
+}
+function pathRibbon(points,width,color,y=.065){
+  const verts=[],idx=[];
+  for(let i=0;i<points.length;i++){
+    const p=points[i],prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)];
+    const dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1,nx=-dz/len,nz=dx/len;
+    verts.push(p.x+nx*width/2,y,p.z+nz*width/2,p.x-nx*width/2,y,p.z-nz*width/2);
+    if(i<points.length-1){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.95,side:THREE.DoubleSide}));mesh.receiveShadow=true;worldDecor.add(mesh);
+}
+function winding(points){return points.map(([x,z])=>({x,z}));}
+// Broad, differently coloured regions blend into the continent rather than forming a tiny arena.
+terrainPatch(-270,-80,205,235,0x315f3d,2);       // ancient forest
+terrainPatch(285,55,205,235,0xb99a62,4);         // sunlit badlands
+terrainPatch(5,-355,245,185,0x9daeb5,7);         // highland snowfields
+terrainPatch(0,315,250,175,0x477e72,9);          // southern wetlands
+// A lake and winding rivers give the southern wetlands a visible destination.
+const lake=new THREE.Mesh(new THREE.CircleGeometry(105,48),new THREE.MeshStandardMaterial({color:0x397f9c,roughness:.18,metalness:.16,transparent:true,opacity:.94}));
+lake.rotation.x=-Math.PI/2;lake.scale.set(1.55,.72,1);lake.position.set(15,.075,330);worldDecor.add(lake);
+pathRibbon(winding([[15,-540],[35,-450],[5,-370],[-35,-285],[-18,-205],[8,-125],[0,-48]]),13,0x4c9caf,.055);
+pathRibbon(winding([[0,-48],[55,25],[105,105],[85,190],[35,255],[15,330]]),11,0x4c9caf,.056);
+// Four broad routes radiate from the original village into distinct explorable regions.
+pathRibbon(winding([[0,-20],[-45,-95],[-105,-165],[-175,-225],[-255,-285],[-310,-390]]),10,0xb59a70);
+pathRibbon(winding([[0,-20],[75,-65],[155,-85],[235,-75],[315,-30],[410,35]]),10,0xb59a70);
+pathRibbon(winding([[0,-20],[-15,-125],[25,-225],[15,-325],[0,-430]]),9,0xb59a70);
+pathRibbon(winding([[0,-20],[45,70],[90,155],[70,240],[20,315]]),9,0xb59a70);
+// Instanced low-poly trees keep the expanded world performant on phones.
+const trunkGeo=new THREE.CylinderGeometry(.22,.32,2.2,6), crownGeo=new THREE.ConeGeometry(1.55,3.8,6);
+const trunkMat=material(0x68452b), crownMat=material(0x245b3d);
+const treeCount=520,trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount),crowns=new THREE.InstancedMesh(crownGeo,crownMat,treeCount);
+const dummy=new THREE.Object3D();let placed=0,seeded=137;
+function rand(){seeded=(seeded*16807)%2147483647;return(seeded-1)/2147483646;}
+while(placed<treeCount){
+  const x=(rand()-.5)*1080,z=(rand()-.5)*1080;
+  if(Math.hypot(x,z+18)<62)continue; // keep the starter village clear
+  if(Math.abs(x)<12&&z>-100&&z<30)continue;
+  if(Math.abs(x)<7&&z>-540&&z<20)continue; // keep the main north road open
+  if(Math.hypot((x-15)/1.55,z-330)<112)continue; // lake shore
+  const scale=.75+rand()*.75;
+  dummy.position.set(x,scale,z);dummy.scale.setScalar(scale);dummy.rotation.y=rand()*Math.PI*2;dummy.updateMatrix();trunks.setMatrixAt(placed,dummy.matrix);
+  dummy.position.set(x,2.65*scale,z);dummy.scale.setScalar(scale);dummy.rotation.y=rand()*Math.PI*2;dummy.updateMatrix();crowns.setMatrixAt(placed,dummy.matrix);
+  placed++;
+}
+trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;worldDecor.add(trunks,crowns);
+// Distinct landmarks make distant destinations easy to recognise from the paths.
+function landmarkPillar(x,z,h,shade){
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.2,h,7),material(shade));p.position.set(x,h/2,z);p.castShadow=true;worldDecor.add(p);
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(2.7,.55,2.7),material(0x77766d));cap.position.set(x,h+.2,z);worldDecor.add(cap);
+}
+for(let i=0;i<7;i++){const x=-340+i*27,z=-300-(i%3)*19;landmarkPillar(x,z,8+(i%3)*3,0x777b70);}
+for(let i=0;i<10;i++){
+  const a=i/10*Math.PI*2,x=285+Math.cos(a)*75,z=55+Math.sin(a)*85;
+  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(3+(i%3),0),material(0x8b7657));rock.position.set(x,2,z);rock.rotation.set(i*.3,i*.7,0);worldDecor.add(rock);
+}
+const snowPines=new THREE.InstancedMesh(new THREE.ConeGeometry(2.3,7,6),material(0x365d63),90);
+for(let i=0;i<90;i++){const a=rand()*Math.PI*2,r=55+rand()*145;dummy.position.set(Math.cos(a)*r,3.5,-355+Math.sin(a)*r*.65);dummy.scale.setScalar(.8+rand()*.65);dummy.rotation.y=rand()*Math.PI;dummy.updateMatrix();snowPines.setMatrixAt(i,dummy.matrix);}
+worldDecor.add(snowPines);
+// A small location label stays readable on mobile and confirms that the player can travel far.
+const regionLabel=document.createElement('div');regionLabel.className='panel';regionLabel.style.cssText='position:fixed;left:50%;top:76px;transform:translateX(-50%);font-size:12px;pointer-events:none;white-space:nowrap;opacity:.92';regionLabel.textContent='Элдория • Долина';document.body.appendChild(regionLabel);
+function currentRegion(x,z){
+  if(z < -245)return 'Северные высокогорья';
+  if(x < -145 && z < 80)return 'Древний лес';
+  if(x > 155 && z > -180 && z < 250)return 'Солнечные пустоши';
+  if(z > 230)return 'Южные топи';
+  return 'Элдория • Долина';
 }
 
 const players=new Map();
@@ -413,10 +490,10 @@ createStick('right');
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);for(let i=0;i<clouds.length;i++){clouds[i].position.x+=dt*(.55+(i%3)*.12);if(clouds[i].position.x>92)clouds[i].position.x=-92;}if(joined){
  let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
  let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=forward.multiplyScalar(f).add(right.multiplyScalar(r));
- if(move.lengthSq()){move.normalize().multiplyScalar(9*dt);me.x=THREE.MathUtils.clamp(me.x+move.x,-70,70);me.z=THREE.MathUtils.clamp(me.z+move.z,-85,35);me.rot=Math.atan2(-move.x,-move.z)}
+ if(move.lengthSq()){move.normalize().multiplyScalar(9*dt);me.x=THREE.MathUtils.clamp(me.x+move.x,-550,550);me.z=THREE.MathUtils.clamp(me.z+move.z,-550,550);me.rot=Math.atan2(-move.x,-move.z)}
  if(performance.now()-lastSend>65){socket.emit('move',{x:me.x,z:me.z,rot:me.rot});lastSend=performance.now()}
 }
- for(let p of players.values()){p.mesh.position.lerp(p.target,Math.min(1,dt*12));p.mesh.rotation.y=p.rot}
+ for(let p of players.values()){p.mesh.position.lerp(p.target,Math.min(1,dt*12));p.mesh.rotation.y=p.rot}regionLabel.textContent=currentRegion(me.x,me.z);
  let offset=new THREE.Vector3(Math.sin(yaw)*10,6+pitch*8,Math.cos(yaw)*10);camera.position.set(me.x,0,me.z).add(offset);camera.lookAt(me.x,1.2,me.z);renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
