@@ -169,7 +169,7 @@ class EldoriaWorld extends PhaserRef.Scene {
     this.mineClock = 0;
     this.saveClock = 0;
     this.touch = { x: 0, jump: false, up: false };
-    this.health = 100; this.maxHealth = 100; this.attackClock = 0; this.hurtClock = 0; this.facing = 1; this.enemies = null; this.enemyEffects = null;
+    this.health = 100; this.maxHealth = 100; this.attackClock = 0; this.hurtClock = 0; this.potionClock = 0; this.facing = 1; this.enemies = null; this.enemyEffects = null;
   }
 
   create() {
@@ -354,12 +354,20 @@ class EldoriaWorld extends PhaserRef.Scene {
     const roll=Math.random();
     const type=underground&&roll<.42?"skeleton":roll<.38?"bat":"slime";
     const texture=type==="skeleton"?"mob-skeleton":type==="bat"?"mob-bat":"mob-slime";
-    const enemy=this.enemies.create(x,type==="bat"?this.player.y-70:(surface-1)*TILE,texture);
+    const enemy=this.enemies.create(x,type==="bat"?this.player.y-70:(underground?this.player.y-40:(surface-1)*TILE),texture);
     enemy.setDepth(7).setCollideWorldBounds(false).setBounce(.05);
     enemy.body.setSize(type==="skeleton"?19:25,type==="skeleton"?26:19);
     if(type==="bat"){enemy.body.setAllowGravity(false);enemy.setVelocityY(0);}
     const stats=type==="skeleton"?{hp:58,damage:12,speed:62,xp:24,drop:"bone",amount:2}:type==="bat"?{hp:24,damage:7,speed:82,xp:12,drop:"wing",amount:1}:{hp:32,damage:8,speed:48,xp:14,drop:"gel",amount:2};
     enemy.setData({...stats,type,maxHp:stats.hp,phase:Math.random()*6.28});
+  }
+
+  usePotion() {
+    if ((this.inventory.potion || 0) < 1) { toast("В инвентаре нет зелий."); return; }
+    if (this.health >= this.maxHealth) { toast("Здоровье уже полностью восстановлено."); return; }
+    if (this.potionClock > 0) { toast("Зелье ещё восстанавливается."); return; }
+    this.inventory.potion--; this.health = Math.min(this.maxHealth, this.health + 45); this.potionClock = 1800;
+    this.renderHealthHud(); this.renderHotbar(); this.renderInventory(); this.save(false); toast("Здоровье восстановлено на 45.");
   }
 
   enemyContact(enemy) {
@@ -712,7 +720,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       if ((this.inventory[key] || 0) < 1) { toast("Такого предмета нет в инвентаре."); return; }
       this.equippedArmor = key;
     }
-    if (meta.kind === "consumable" && (this.inventory[key] || 0) > 0) toast("Система использования зелий появится вместе со здоровьем на следующем этапе.");
+    if (meta.kind === "consumable" && key === "potion") this.usePotion();
     this.renderHotbar();
     this.renderInventory();
     this.updateHud();
@@ -1025,7 +1033,7 @@ class EldoriaWorld extends PhaserRef.Scene {
       this.player.play("hero-idle", true);
     }
 
-    this.attackClock=Math.max(0,this.attackClock-delta); this.hurtClock=Math.max(0,this.hurtClock-delta);
+    this.attackClock=Math.max(0,this.attackClock-delta); this.hurtClock=Math.max(0,this.hurtClock-delta); this.potionClock=Math.max(0,this.potionClock-delta);
     const mining=this.actionHeld||this.keys.action.isDown;
     const selectedMeta=ITEM_META[this.selected];
     if(mining&&!this.buildMode&&selectedMeta?.kind==="weapon"){
