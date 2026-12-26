@@ -95,7 +95,7 @@ class WorldScene extends Phaser.Scene{
 function togglePanel(id){$(id).classList.toggle("hidden");renderInventory()}
 function toggleBuild(){state.buildMode=!state.buildMode;toast(state.buildMode?"Режим строительства":"Обычный режим")}
 function saveGame(s){try{localStorage.setItem(SAVE_KEY,JSON.stringify({state,player:{x:s.player.x,y:s.player.y}}));toast("Мир сохранён")}catch(e){toast("Не удалось сохранить")}}
-function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(d?.state){Object.assign(state,d.state);state.inventory=Object.assign({wood:0,stone:0,copper:0,crystal:0},d.state.inventory);return d}return null}catch(e){return null}}
+function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(d?.state){Object.assign(state,d.state);state.inventory=Object.assign({wood:0,stone:0,copper:0,crystal:0,iron:0,gold:0,gel:0,fiber:0,torch:0,workbench:0,potion:0,wooden_armor:0},d.state.inventory);state.equipment=Object.assign({tool:"pickaxe",weapon:"sword",armor:""},d.state.equipment||{});return d}return null}catch(e){return null}}
 $("inventory-toggle").onclick=()=>togglePanel("inventory-panel");$("craft-toggle").onclick=()=>togglePanel("craft-panel");$("settings-toggle").onclick=()=>togglePanel("settings-panel");$("build-toggle").onclick=toggleBuild;$("save-game").onclick=()=>sceneRef&&saveGame(sceneRef);
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).classList.add("hidden"));
 const keyFields={left:"key-left",right:"key-right",jump:"key-jump",interact:"key-interact",inventory:"key-inventory",build:"key-build"};
